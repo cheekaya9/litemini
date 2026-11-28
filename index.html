@@ -3774,11 +3774,17 @@
         idsToDelete.forEach(id => _deletedRowIds.add(id));
         fullDataset = fullDataset.filter(r => !idsToDelete.has(r._id.toString()));
         buildCaches();
-        _updateArchiveBtnStyle();
         clearSelection();
+        if (!fullDataset.length) {
+            // اليومية فرغت بالكامل: صفّر حالتها حتى لا يبقى اسمها في القائمة
+            _activeDailyFilter = ''; _serverDailyValue = ''; _dataFromServer = false;
+            var _srb = document.getElementById('serverRefreshBtn'); if (_srb) _srb.style.display = 'none';
+            currentTablePage = 1;
+        }
         applyFilters();
         refreshSidebar();
         updateChangesBadge();
+        fetchDailyFilterValues(); // يحدّث القائمة المنسدلة وعدّاد «نشطة» من الخادم بعد الحذف
         Swal.fire('تم الحذف', `تم حذف ${idsToDelete.size} شحنة بنجاح`, 'success');
     }
 
@@ -7142,7 +7148,7 @@
             });
             if (!firstRes.ok) return;
             let allRows = await firstRes.json();
-            if (!allRows || !allRows.length) return;
+            if (!Array.isArray(allRows)) return; /* قائمة فارغة مقبولة: لا يوميات */
             const contentRange = firstRes.headers.get('content-range');
             let totalCount = 0;
             if (contentRange) {
