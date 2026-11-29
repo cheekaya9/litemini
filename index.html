@@ -1322,15 +1322,15 @@
                     <h1 id="loginBrand" class="text-3xl login-brand mb-2">minilite</h1>
                 </div>
                 <div class="login-error" id="loginError"></div>
-                <div class="space-y-6 relative">
+                <form id="loginForm" class="space-y-6 relative" autocomplete="on" onsubmit="loginUser();return false;">
                     <div>
                         <label for="loginPhone" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2 mr-1">رقم الموبايل</label>
-                        <input type="tel" id="loginPhone" dir="ltr" autocomplete="tel" class="input-field soft-auth-input text-slate-900 dark:text-white w-full py-4 px-4 text-base" placeholder="01xxxxxxxxx">
+                        <input type="tel" id="loginPhone" name="username" dir="ltr" autocomplete="username" class="input-field soft-auth-input text-slate-900 dark:text-white w-full py-4 px-4 text-base" placeholder="01xxxxxxxxx">
                     </div>
                     <div>
                         <label for="loginPassword" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2 mr-1">كلمة المرور</label>
                         <div class="relative">
-                            <input type="password" id="loginPassword" autocomplete="current-password" class="input-field soft-auth-input text-slate-900 dark:text-white w-full py-4 px-4 text-base pl-12" placeholder="••••••••">
+                            <input type="password" id="loginPassword" name="password" autocomplete="current-password" class="input-field soft-auth-input text-slate-900 dark:text-white w-full py-4 px-4 text-base pl-12" placeholder="••••••••">
                             <button type="button" onclick="toggleLoginPassword('loginPassword', this)" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors ml-eye"><i class="fas fa-eye"></i></button>
                         </div>
                     </div>
@@ -1341,11 +1341,11 @@
                         </label>
                         <a href="#" onclick="loginForgot();return false;" class="text-sm font-bold text-indigo-600 hover:text-indigo-800 transition-colors">نسيت كلمة المرور؟</a>
                     </div>
-                    <button type="button" id="loginBtn" onclick="loginUser()" class="w-full py-4 auth-submit auth-btn flex items-center justify-center gap-2 text-xl font-black mt-2 mb-4 active:scale-95 transition-transform">
+                    <button type="submit" id="loginBtn" class="w-full py-4 auth-submit auth-btn flex items-center justify-center gap-2 text-xl font-black mt-2 mb-4 active:scale-95 transition-transform">
                         <span>تسجيل الدخول</span>
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"></path></svg>
                     </button>
-                </div>
+                </form>
             </div>
             <p class="text-center mt-8 text-slate-400 font-bold text-sm">© 2026 نظام الشحن المتطور - جميع الحقوق محفوظة
                 <button id="loginErrorLogBtn" type="button" class="btn-login-bug2" title="سجل الأخطاء البرمجية"><i class="fas fa-bug"></i></button>
@@ -6142,7 +6142,7 @@
     if (!checkLoginState()) {
         document.getElementById('loginPhone').focus();
         document.getElementById('loginPassword').addEventListener('keydown', function(e) {
-            if (e.key === 'Enter') loginUser();
+            // Enter يُرسل النموذج تلقائيًا
         });
         document.getElementById('loginPhone').addEventListener('keydown', function(e) {
             if (e.key === 'Enter') document.getElementById('loginPassword').focus();
