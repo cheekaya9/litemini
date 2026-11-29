@@ -6606,7 +6606,9 @@
 
     // المندوب والمتابع يعملان من صفحاتهما المستقلة (rep-dashboard / followup-dashboard) بنفس الحساب والجلسة
     function halkRedirect(profile, authData) {
-        var page = profile.role === 'rep' ? 'rep-dashboard.html' : profile.role === 'follower' ? 'followup-dashboard.html' : '';
+        var inApk = !!window.AndroidBridge && !/[?&]full=1\b/.test(location.search);
+        // المدير داخل تطبيق الأندرويد يفتح على «وضع المدير — تصفح اليوميات»؛ على الكمبيوتر يبقى minilite الكامل (أو ?full=1 داخل التطبيق)
+        var page = profile.role === 'rep' ? 'rep-dashboard.html' : profile.role === 'follower' ? 'followup-dashboard.html' : (profile.role === 'admin' && inApk) ? 'rep-dashboard.html?adminMode=1' : '';
         if (!page) return false;
         try {
             clearTimeout(_refreshTimer);

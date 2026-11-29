@@ -420,9 +420,12 @@
     function repStoreRemove(name) { try { localStorage.removeItem(repKey(name)); } catch (e) {} }
     function exitAdminView() {
         try { sessionStorage.removeItem('adminViewMode'); sessionStorage.removeItem('adminViewRepName'); } catch (e) {}
+        // داخل تطبيق الأندرويد: زر الرجوع يعني تسجيل الخروج (وإلا أعادنا index.html مباشرة إلى هذه الصفحة)
+        if (window.AndroidBridge) { clearStoredUserSession(); return; }
         window.location.href = 'index.html';
     }
     window.exitAdminView = exitAdminView;
+    if (window.AndroidBridge) { var _bk = document.getElementById('adminBackIconBtn'); if (_bk) _bk.title = 'تسجيل الخروج'; }
 
     actionsHidden = repStoreGet('rep-actions-hidden') === 'true';
     let allShipments = [];
