@@ -64,37 +64,14 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         prefs = getSharedPreferences("shipments", MODE_PRIVATE);
         appUrl = prefs.getString("url", "");
+        if (appUrl.isEmpty()) { appUrl = DEFAULT_URL; prefs.edit().putString("url", appUrl).apply(); }
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         root.setBackgroundColor(Color.parseColor("#071d44"));
 
-        LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setBackgroundColor(Color.parseColor("#0b2a5b"));
-        int p = dp(6);
-        bar.setPadding(p, p, p, p);
-
-        TextView title = new TextView(this);
-        title.setText("نظام الشحنات");
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(16);
-        title.setPadding(dp(8), 0, dp(8), 0);
-        bar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        Button update = barButton("⟳ تحديث", "#22c55e");
-        update.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { refreshApp(true); }
-        });
-        Button link = barButton("الرابط", "#3b5b94");
-        link.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { askForUrl(); }
-        });
-        bar.addView(update);
-        bar.addView(link);
-        root.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.setFitsSystemWindows(true); // بدون شريط علوي: نترك مساحة لشريط الحالة
 
         web = new WebView(this);
         root.addView(web, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -102,7 +79,7 @@ public class MainActivity extends Activity {
 
         setupWebView();
 
-        if (appUrl.isEmpty()) askForUrl(); else refreshApp(false);
+        refreshApp(false);
     }
 
     private Button barButton(String text, String color) {
@@ -236,9 +213,6 @@ public class MainActivity extends Activity {
                 .setPositiveButton("إعادة المحاولة", new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int w) { errorShown = false; refreshApp(false); }
                 })
-                .setNeutralButton("تغيير الرابط", new DialogInterface.OnClickListener() {
-                    public void onClick(DialogInterface d, int w) { askForUrl(); }
-                })
                 .setNegativeButton("إغلاق", null)
                 .show();
     }
@@ -331,6 +305,11 @@ public class MainActivity extends Activity {
         "if(isDl(a)){e.preventDefault();send(a);}},true);})();";
 
     private class Bridge {
+        /** يُستدعى من الصفحة (زر التحديث): يمسح الكاش ويعيد التحميل لآخر نسخة */
+        @JavascriptInterface
+        public void refreshApp() {
+            runOnUiThread(new Runnable() { public void run() { MainActivity.this.refreshApp(true); } });
+        }
         @JavascriptInterface
         public void saveFile(final String name, final String mime, final String base64) {
             runOnUiThread(new Runnable() { public void run() { storeFile(name, mime, base64); } });
