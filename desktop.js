@@ -1,5 +1,6 @@
 (function () {
     'use strict';
+    if (typeof require !== 'function') return; // خارج Electron (متصفح/APK): لا شيء لتنفيذه
 
     var fs = require('fs');
     var path = require('path');
