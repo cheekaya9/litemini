@@ -77,14 +77,17 @@ function getSharedSupabaseClient() {
 
 function getStoredUser() { try { return JSON.parse(localStorage.getItem('user') || 'null'); } catch (e) { return null; } }
 function saveUserSession(user) { if (user) localStorage.setItem('user', JSON.stringify(user)); }
+var _loggingOut = false;
 function clearStoredUserSession() {
+    if (_loggingOut) return; // منع التنقّل المزدوج (النداء المباشر + حدث SIGNED_OUT) الذي يُبطئ/يُجمّد الصفحة
+    _loggingOut = true;
     try { if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.HalkNative) Capacitor.Plugins.HalkNative.clearUser(); } catch (e) {}
     try { if (_sharedSupabaseClient) _sharedSupabaseClient.auth.signOut({ scope: 'local' }).catch(function () {}); } catch (e) {}
     localStorage.removeItem('user');
     localStorage.removeItem(CONFIG.AUTH_STORAGE_KEY);
     localStorage.removeItem('current_user');
     localStorage.removeItem('refresh_token');
-    window.location.href = CONFIG.HOME_PAGE;
+    window.location.replace(CONFIG.HOME_PAGE);
 }
 
 /* قائمة الحسابات (للمدير فقط بحكم سياسات الأمان) */
