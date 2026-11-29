@@ -1970,6 +1970,7 @@
             <select id="accRole">
                 <option value="user" selected>مستخدم</option>
                 <option value="rep">مندوب</option>
+                <option value="follower">متابع</option>
             </select>
         </div>
         <div class="form-check">
@@ -6565,7 +6566,24 @@
         if (!profile.approved) { signOutSession(); throw new Error('الحساب غير مفعل. الرجاء التواصل مع الإدارة'); }
         currentUser = profile;
         localStorage.setItem('current_user', JSON.stringify(profile));
+        if (halkRedirect(profile, authData)) return new Promise(function() {}); // انتقال لصفحة الدور: لا يكمل تحميل التطبيق
         return profile;
+    }
+
+    // المندوب والمتابع يعملان من صفحاتهما المستقلة (rep-dashboard / followup-dashboard) بنفس الحساب والجلسة
+    function halkRedirect(profile, authData) {
+        var page = profile.role === 'rep' ? 'rep-dashboard.html' : profile.role === 'follower' ? 'followup-dashboard.html' : '';
+        if (!page) return false;
+        try {
+            clearTimeout(_refreshTimer);
+            localStorage.setItem('user', JSON.stringify({ id: profile.id, username: profile.username, full_name: profile.username, phone: profile.phone, role: profile.role, approved: true }));
+            localStorage.setItem('halk_handoff', JSON.stringify({
+                access_token: authData.access_token, refresh_token: authData.refresh_token,
+                expires_at: authData.expires_at || (Math.floor(Date.now() / 1000) + (authData.expires_in || 3600)), user: authData.user || null
+            }));
+            location.replace(page);
+            return true;
+        } catch (e) { return false; }
     }
 
     async function tryAutoLogin(refreshToken) {
@@ -6834,7 +6852,7 @@
                 tbody.innerHTML = '<tr><td colspan="7" class="accounts-empty">لا توجد حسابات بعد</td></tr>';
                 return;
             }
-            var roleOrder = { admin: 0, user: 1, rep: 2 };
+            var roleOrder = { admin: 0, user: 1, rep: 2, follower: 3 };
             var groups = users.reduce(function(acc, u) {
                 var r = u.role || 'user';
                 if (!acc[r]) acc[r] = [];
@@ -6844,7 +6862,7 @@
             var sortedRoles = Object.keys(groups).sort(function(a, b) {
                 return (roleOrder[a] !== undefined ? roleOrder[a] : 99) - (roleOrder[b] !== undefined ? roleOrder[b] : 99);
             });
-            var roleNames = { admin: 'مدير', user: 'مستخدم', rep: 'مندوب' };
+            var roleNames = { admin: 'مدير', user: 'مستخدم', rep: 'مندوب', follower: 'متابع' };
             var html = '';
             var idx = 0;
             sortedRoles.forEach(function(role) {
@@ -7041,7 +7059,7 @@
                 html: '<div style="text-align:right">' +
                     '<p><strong>اسم المستخدم:</strong> ' + escapeHtml(user.username) + '</p>' +
                     '<p><strong>رقم الموبايل:</strong> ' + escapeHtml(user.phone) + '</p>' +
-                    '<p><strong>النوع:</strong> ' + (user.role === 'admin' ? 'مدير' : user.role === 'user' ? 'مستخدم' : 'مشاهد') + '</p>' +
+                    '<p><strong>النوع:</strong> ' + (user.role === 'admin' ? 'مدير' : user.role === 'user' ? 'مستخدم' : user.role === 'rep' ? 'مندوب' : user.role === 'follower' ? 'متابع' : 'مشاهد') + '</p>' +
                     '<p><strong>الحالة:</strong> ' + (user.approved ? 'مفعل' : 'قيد الانتظار') + '</p>' +
                     '<hr>' +
                     '<p style="color:#64748b;font-size:0.85rem">يمكنك تسجيل الدخول باستخدام بياناتك. إذا نسيت كلمة المرور، تواصل مع مدير النظام.</p>' +

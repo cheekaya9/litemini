@@ -14,7 +14,7 @@ const json = (body: unknown, status = 200) =>
 
 const PHONE_RE = /^[0-9+]{6,20}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const ROLES = ["user", "rep"]; // admins are only created manually from the dashboard
+const ROLES = ["user", "rep", "follower"]; // admins are only created manually from the dashboard
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
