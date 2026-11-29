@@ -976,7 +976,7 @@
         const chip = document.getElementById('chipRep');
         if (chip) chip.style.display = '';
         const backBtn = document.getElementById('adminBackIconBtn');
-        if (backBtn) backBtn.style.display = '';
+        if (backBtn) backBtn.style.display = window.AndroidBridge ? 'none' : '';
         const addBtn = document.getElementById('adminAddShipmentBtn');
         if (addBtn) addBtn.style.display = '';
         try {
