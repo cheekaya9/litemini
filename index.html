@@ -7,6 +7,7 @@
     <link href="vendor/bootstrap.rtl.min.css" rel="stylesheet">
     <link href="vendor/fa-all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@200..1000&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/login.css?v=3">
     <script src="desktop.js"></script>
     <script src="vendor/xlsx.full.min.js"></script>
     <script src="vendor/jszip.min.js"></script>
@@ -1307,36 +1308,48 @@
 </head>
 <body>
 
-<!-- Login Overlay -->
-<div id="loginOverlay" class="login-overlay hidden">
-    <div class="login-card">
-        <div class="login-header">
-            <button id="loginThemeToggleBtn" class="btn-login-theme" title="الوضع الليلي"><i class="fas fa-moon"></i></button>
-            <i class="fas fa-truck"></i>
-            <h2>نظام إدارة الشحنات</h2>
-            <p>تسجيل الدخول</p>
+<!-- Login Overlay (تصميم صفحة الدخول في halk — باسم minilite) -->
+<div id="loginOverlay" class="login-overlay ml-scope hidden">
+    <div id="loginWrap" class="ml-login-wrap flex items-center justify-center p-4 w-full min-h-full relative">
+        <div class="absolute top-4 left-4 z-50">
+            <button id="loginThemeToggleBtn" type="button" class="theme-fab p-3 rounded-full text-slate-500 dark:text-slate-300 hover:text-indigo-600 transition-colors" title="تبديل الوضع"><i class="fas fa-moon text-xl"></i></button>
         </div>
-        <div class="login-body">
-            <div class="login-error" id="loginError"></div>
-            <div class="form-group">
-                <label><i class="fas fa-phone"></i> رقم الموبايل</label>
-                <input type="tel" id="loginPhone" class="form-control" placeholder="أدخل رقم الموبايل" dir="ltr" autocomplete="tel">
+        <div class="max-w-md w-full login-stage">
+            <div class="auth-shell p-6 sm:p-8 rounded-[2rem] relative mx-2 sm:mx-0">
+                <div class="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/70 to-transparent dark:via-white/10"></div>
+                <div class="text-center mb-8 relative">
+                    <img src="assets/img/logo-mark.svg" alt="minilite" class="login-logo mx-auto mb-4">
+                    <h1 id="loginBrand" class="text-3xl login-brand mb-2">minilite</h1>
+                </div>
+                <div class="login-error" id="loginError"></div>
+                <div class="space-y-6 relative">
+                    <div>
+                        <label for="loginPhone" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2 mr-1">رقم الموبايل</label>
+                        <input type="tel" id="loginPhone" dir="ltr" autocomplete="tel" class="input-field soft-auth-input text-slate-900 dark:text-white w-full py-4 px-4 text-base" placeholder="01xxxxxxxxx">
+                    </div>
+                    <div>
+                        <label for="loginPassword" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2 mr-1">كلمة المرور</label>
+                        <div class="relative">
+                            <input type="password" id="loginPassword" autocomplete="current-password" class="input-field soft-auth-input text-slate-900 dark:text-white w-full py-4 px-4 text-base pl-12" placeholder="••••••••">
+                            <button type="button" onclick="toggleLoginPassword('loginPassword', this)" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors ml-eye"><i class="fas fa-eye"></i></button>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between px-1">
+                        <label class="flex items-center gap-2 cursor-pointer group">
+                            <input type="checkbox" id="loginRemember" checked class="w-4 h-4 rounded text-indigo-600 border-slate-300 focus:ring-indigo-500">
+                            <span class="text-sm font-semibold text-slate-600 dark:text-slate-400 group-hover:text-slate-800 transition-colors">تذكرني</span>
+                        </label>
+                        <a href="#" onclick="loginForgot();return false;" class="text-sm font-bold text-indigo-600 hover:text-indigo-800 transition-colors">نسيت كلمة المرور؟</a>
+                    </div>
+                    <button type="button" id="loginBtn" onclick="loginUser()" class="w-full py-4 auth-submit auth-btn flex items-center justify-center gap-2 text-xl font-black mt-2 mb-4 active:scale-95 transition-transform">
+                        <span>تسجيل الدخول</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"></path></svg>
+                    </button>
+                </div>
             </div>
-            <div class="form-group">
-                <label><i class="fas fa-lock"></i> كلمة المرور</label>
-                <input type="password" id="loginPassword" class="form-control" placeholder="أدخل كلمة المرور" autocomplete="current-password">
-            </div>
-            <div class="form-check">
-                <input type="checkbox" id="loginRemember" class="form-check-input" checked>
-                <label class="form-check-label" for="loginRemember">حفظ الحساب</label>
-            </div>
-            <button id="loginBtn" class="btn btn-primary login-btn" onclick="loginUser()">
-                <i class="fas fa-sign-in-alt"></i> دخول
-            </button>
-        </div>
-        <div class="login-footer">
-            <i class="fas fa-shield-alt"></i> نظام إدارة الشحنات v1.0
-            <button id="loginErrorLogBtn" class="btn-login-bug" title="سجل الأخطاء البرمجية"><i class="fas fa-bug"></i></button>
+            <p class="text-center mt-8 text-slate-400 font-bold text-sm">© 2026 نظام الشحن المتطور - جميع الحقوق محفوظة
+                <button id="loginErrorLogBtn" type="button" class="btn-login-bug2" title="سجل الأخطاء البرمجية"><i class="fas fa-bug"></i></button>
+            </p>
         </div>
     </div>
 </div>
@@ -6015,10 +6028,30 @@
     })();
 
     // Events
+
+    // صفحة الدخول (تصميم halk): إظهار/إخفاء كلمة المرور، «نسيت كلمة المرور»، ومزامنة الوضع الليلي مع قالب التطبيق
+    var LOGIN_BTN_HTML = '<span>تسجيل الدخول</span><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"></path></svg>';
+    function toggleLoginPassword(id, btn) {
+        var input = document.getElementById(id), icon = btn.querySelector('i');
+        if (!input) return;
+        var show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        if (icon) { icon.classList.toggle('fa-eye', !show); icon.classList.toggle('fa-eye-slash', show); }
+    }
+    function loginForgot() {
+        Swal.fire({ icon: 'info', title: 'نسيت كلمة المرور؟', text: 'تواصل مع الإدارة لإعادة تعيين كلمة المرور.', confirmButtonText: 'حسناً', customClass: { popup: 'rounded-4' } });
+    }
+    (function () {
+        var dt = document.getElementById('darkTheme'), wrap = document.getElementById('loginWrap');
+        if (!dt || !wrap) return;
+        window.loginSyncDark = function () { wrap.classList.toggle('ml-dark', !dt.disabled); };
+        loginSyncDark();
+    })();
     const savedTheme = localStorage.getItem('theme');
     if (savedTheme) {
         document.body.setAttribute('data-bs-theme', savedTheme);
         document.getElementById('darkTheme').disabled = (savedTheme !== 'dark');
+        if (window.loginSyncDark) loginSyncDark();
         var loginBtn = document.getElementById('loginThemeToggleBtn');
         if (loginBtn) loginBtn.innerHTML = savedTheme === 'dark' ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
     }
@@ -6192,6 +6225,7 @@
         localStorage.setItem('theme', theme);
         const darkTheme = document.getElementById('darkTheme');
         if (darkTheme) darkTheme.disabled = (theme !== 'dark');
+        if (window.loginSyncDark) loginSyncDark();
         var btn = document.getElementById('loginThemeToggleBtn');
         if (btn) btn.innerHTML = theme === 'dark' ? '<i class=\"fas fa-sun\"></i>' : '<i class=\"fas fa-moon\"></i>';
         requestAnimationFrame(() => {
@@ -6637,7 +6671,7 @@
             errorEl.textContent = err.message || 'حدث خطأ أثناء تسجيل الدخول';
             errorEl.classList.add('show');
             btn.disabled = false;
-            btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> دخول';
+            btn.innerHTML = LOGIN_BTN_HTML;
         }
     }
 
@@ -6655,7 +6689,7 @@
     async function applyLoginSuccess(user) {
         document.getElementById('loginOverlay').classList.add('hidden');
         document.getElementById('loginBtn').disabled = false;
-        document.getElementById('loginBtn').innerHTML = '<i class="fas fa-sign-in-alt"></i> دخول';
+        document.getElementById('loginBtn').innerHTML = LOGIN_BTN_HTML;
         document.getElementById('loggedInUserBadge').style.display = 'inline-flex';
         document.getElementById('loggedInUserName').textContent = user.username || user.email || 'مستخدم';
         document.getElementById('tabBar').style.display = 'flex';

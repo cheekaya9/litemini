@@ -1,0 +1,481 @@
+/* صفحة الدخول بتصميم halk — باسم minilite. مولَّدة من Tailwind (مقيّدة داخل #loginOverlay) + أنماط halk المخصصة */
+#loginOverlay.login-overlay { background: #f8fafc; overflow-y: auto; padding: 0; align-items: stretch; font-family: 'Cairo', Tahoma, sans-serif; }
+#loginOverlay.login-overlay:has(.ml-dark) { background: #020617; }
+#loginOverlay .ml-login-wrap { margin: auto; }
+#loginOverlay * { box-sizing: border-box; }
+#loginOverlay h1 { margin: 0; }
+#loginOverlay label { margin: 0; }
+#loginOverlay .login-error { margin-bottom: 16px; }
+#loginOverlay .input-field { border-radius: 1rem; outline: none; }
+#loginOverlay .auth-btn { background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff; border: none; cursor: pointer; font-family: inherit; }
+#loginOverlay .auth-btn:hover { box-shadow: 0 18px 32px rgba(22, 163, 74, 0.28); }
+#loginOverlay .auth-btn:disabled { opacity: .7; cursor: default; }
+#loginOverlay .ml-eye { background: none; border: none; padding: 0; cursor: pointer; }
+#loginOverlay .soft-auth-input { width: 100%; color: #0f172a; }
+#loginOverlay .ml-dark .soft-auth-input { color: #fff; }
+#loginOverlay .theme-fab { cursor: pointer; line-height: 1; }
+#loginOverlay .btn-login-bug2 { background: none; border: none; color: rgba(148,163,184,0.35); font-size: .7rem; cursor: pointer; padding: 2px 6px; margin-inline-start: 6px; }
+#loginOverlay .btn-login-bug2:hover { color: rgba(148,163,184,0.7); }
+#loginOverlay .login-stage {
+            position: relative;
+            isolation: isolate;
+            overflow: hidden;
+        }
+#loginOverlay .login-stage::before,
+#loginOverlay .login-stage::after {
+            content: '';
+            position: absolute;
+            inset: auto;
+            border-radius: 999px;
+            filter: blur(18px);
+            z-index: -1;
+        }
+#loginOverlay .login-stage::before {
+            width: 220px;
+            height: 220px;
+            top: -70px;
+            right: -60px;
+            background: rgba(34, 197, 94, 0.16);
+        }
+#loginOverlay .login-stage::after {
+            width: 190px;
+            height: 190px;
+            bottom: -80px;
+            left: -55px;
+            background: rgba(14, 165, 233, 0.12);
+        }
+#loginOverlay .theme-fab {
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            background: rgba(255,255,255,0.85);
+            box-shadow: 0 18px 36px rgba(15, 23, 42, 0.12);
+            backdrop-filter: blur(14px);
+        }
+#loginOverlay .ml-dark .theme-fab {
+            background: rgba(15,23,42,0.84);
+            border-color: rgba(148, 163, 184, 0.12);
+            box-shadow: 0 18px 42px rgba(2, 6, 23, 0.42);
+        }
+#loginOverlay .auth-shell {
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            background:
+                radial-gradient(circle at top right, rgba(34, 197, 94, 0.18), transparent 30%),
+                radial-gradient(circle at bottom left, rgba(56, 189, 248, 0.14), transparent 28%),
+                linear-gradient(155deg, rgba(255,255,255,0.96), rgba(248,250,252,0.92));
+            box-shadow: 0 32px 68px rgba(15, 23, 42, 0.12);
+        }
+#loginOverlay .ml-dark .auth-shell {
+            border-color: rgba(148, 163, 184, 0.12);
+            background:
+                radial-gradient(circle at top right, rgba(34, 197, 94, 0.22), transparent 30%),
+                radial-gradient(circle at bottom left, rgba(56, 189, 248, 0.12), transparent 28%),
+                linear-gradient(155deg, rgba(15,23,42,0.92), rgba(2,6,23,0.94));
+            box-shadow: 0 32px 80px rgba(2, 6, 23, 0.46);
+        }
+#loginOverlay .brand-orb {
+            width: 5.5rem;
+            height: 5.5rem;
+            border-radius: 1.8rem;
+            background: linear-gradient(135deg, #16a34a, #0ea5e9);
+            box-shadow: 0 18px 44px rgba(22, 163, 74, 0.32);
+        }
+#loginOverlay .login-logo { width: 7.5rem; height: 7.5rem; display: block; filter: drop-shadow(0 16px 30px rgba(11, 42, 91, 0.35)); }
+#loginOverlay .soft-auth-input {
+            min-height: 3.45rem;
+            border-radius: 1rem;
+            border: 1px solid rgba(148, 163, 184, 0.18) !important;
+            background: rgba(255,255,255,0.88) !important;
+            transition: 0.25s ease;
+        }
+#loginOverlay .soft-auth-input:focus {
+            border-color: rgba(34, 197, 94, 0.4) !important;
+            box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.10);
+        }
+#loginOverlay .ml-dark .soft-auth-input {
+            background: rgba(15,23,42,0.82) !important;
+            border-color: rgba(148, 163, 184, 0.14) !important;
+        }
+#loginOverlay .auth-submit {
+            min-height: 3.65rem;
+            border-radius: 1.1rem;
+            box-shadow: 0 18px 36px rgba(22, 163, 74, 0.22);
+        }
+#loginOverlay .auth-modal {
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            background:
+                radial-gradient(circle at top right, rgba(34, 197, 94, 0.12), transparent 30%),
+                linear-gradient(160deg, rgba(255,255,255,0.98), rgba(248,250,252,0.94));
+            box-shadow: 0 36px 70px rgba(15, 23, 42, 0.16);
+        }
+#loginOverlay .ml-dark .auth-modal {
+            border-color: rgba(148, 163, 184, 0.12);
+            background:
+                radial-gradient(circle at top right, rgba(34, 197, 94, 0.16), transparent 30%),
+                linear-gradient(160deg, rgba(15,23,42,0.96), rgba(2,6,23,0.96));
+            box-shadow: 0 36px 80px rgba(2, 6, 23, 0.52);
+        }
+#loginOverlay .login-brand { font-weight: 800; color: #0f172a; }
+#loginOverlay .ml-dark .login-brand { color: #f8fafc; }
+#loginOverlay .login-sub { color: #475569; font-weight: 600; }
+#loginOverlay .ml-dark .login-sub { color: #cbd5e1; }
+.ml-scope .absolute {
+  position: absolute
+}
+
+.ml-scope .relative {
+  position: relative
+}
+
+.ml-scope .inset-x-8 {
+  left: 2rem;
+  right: 2rem
+}
+
+.ml-scope .left-3 {
+  left: 0.75rem
+}
+
+.ml-scope .left-4 {
+  left: 1rem
+}
+
+.ml-scope .top-0 {
+  top: 0px
+}
+
+.ml-scope .top-1\/2 {
+  top: 50%
+}
+
+.ml-scope .top-4 {
+  top: 1rem
+}
+
+.ml-scope .z-50 {
+  z-index: 50
+}
+
+.ml-scope .mx-2 {
+  margin-left: 0.5rem;
+  margin-right: 0.5rem
+}
+
+.ml-scope .mx-auto {
+  margin-left: auto;
+  margin-right: auto
+}
+
+.ml-scope .mb-2 {
+  margin-bottom: 0.5rem
+}
+
+.ml-scope .mb-4 {
+  margin-bottom: 1rem
+}
+
+.ml-scope .mb-8 {
+  margin-bottom: 2rem
+}
+
+.ml-scope .mr-1 {
+  margin-right: 0.25rem
+}
+
+.ml-scope .mt-2 {
+  margin-top: 0.5rem
+}
+
+.ml-scope .mt-8 {
+  margin-top: 2rem
+}
+
+.ml-scope .block {
+  display: block
+}
+
+.ml-scope .flex {
+  display: flex
+}
+
+.ml-scope .hidden {
+  display: none
+}
+
+.ml-scope .h-4 {
+  height: 1rem
+}
+
+.ml-scope .h-5 {
+  height: 1.25rem
+}
+
+.ml-scope .h-px {
+  height: 1px
+}
+
+.ml-scope .min-h-full {
+  min-height: 100%
+}
+
+.ml-scope .w-4 {
+  width: 1rem
+}
+
+.ml-scope .w-5 {
+  width: 1.25rem
+}
+
+.ml-scope .w-full {
+  width: 100%
+}
+
+.ml-scope .max-w-md {
+  max-width: 28rem
+}
+
+.ml-scope .-translate-y-1\/2 {
+  --tw-translate-y: -50%;
+  transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))
+}
+
+.ml-scope .cursor-pointer {
+  cursor: pointer
+}
+
+.ml-scope .items-center {
+  align-items: center
+}
+
+.ml-scope .justify-center {
+  justify-content: center
+}
+
+.ml-scope .justify-between {
+  justify-content: space-between
+}
+
+.ml-scope .gap-2 {
+  gap: 0.5rem
+}
+
+.ml-scope :is(.space-y-6 > :not([hidden]) ~ :not([hidden])) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(1.5rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(1.5rem * var(--tw-space-y-reverse))
+}
+
+.ml-scope .rounded {
+  border-radius: 0.25rem
+}
+
+.ml-scope .rounded-\[2rem\] {
+  border-radius: 2rem
+}
+
+.ml-scope .rounded-full {
+  border-radius: 9999px
+}
+
+.ml-scope .border-slate-300 {
+  --tw-border-opacity: 1;
+  border-color: rgb(203 213 225 / var(--tw-border-opacity, 1))
+}
+
+.ml-scope .bg-gradient-to-r {
+  background-image: linear-gradient(to right, var(--tw-gradient-stops))
+}
+
+.ml-scope .from-transparent {
+  --tw-gradient-from: transparent var(--tw-gradient-from-position);
+  --tw-gradient-to: rgb(0 0 0 / 0) var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to)
+}
+
+.ml-scope .via-white\/70 {
+  --tw-gradient-to: rgb(255 255 255 / 0)  var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), rgb(255 255 255 / 0.7) var(--tw-gradient-via-position), var(--tw-gradient-to)
+}
+
+.ml-scope .to-transparent {
+  --tw-gradient-to: transparent var(--tw-gradient-to-position)
+}
+
+.ml-scope .p-3 {
+  padding: 0.75rem
+}
+
+.ml-scope .p-4 {
+  padding: 1rem
+}
+
+.ml-scope .p-6 {
+  padding: 1.5rem
+}
+
+.ml-scope .px-1 {
+  padding-left: 0.25rem;
+  padding-right: 0.25rem
+}
+
+.ml-scope .px-4 {
+  padding-left: 1rem;
+  padding-right: 1rem
+}
+
+.ml-scope .py-4 {
+  padding-top: 1rem;
+  padding-bottom: 1rem
+}
+
+.ml-scope .pl-12 {
+  padding-left: 3rem
+}
+
+.ml-scope .text-center {
+  text-align: center
+}
+
+.ml-scope .text-3xl {
+  font-size: 1.875rem;
+  line-height: 2.25rem
+}
+
+.ml-scope .text-base {
+  font-size: 1rem;
+  line-height: 1.5rem
+}
+
+.ml-scope .text-sm {
+  font-size: 0.875rem;
+  line-height: 1.25rem
+}
+
+.ml-scope .text-xl {
+  font-size: 1.25rem;
+  line-height: 1.75rem
+}
+
+.ml-scope .font-black {
+  font-weight: 900
+}
+
+.ml-scope .font-bold {
+  font-weight: 700
+}
+
+.ml-scope .font-semibold {
+  font-weight: 600
+}
+
+.ml-scope .text-indigo-600 {
+  --tw-text-opacity: 1;
+  color: rgb(79 70 229 / var(--tw-text-opacity, 1))
+}
+
+.ml-scope .text-slate-400 {
+  --tw-text-opacity: 1;
+  color: rgb(148 163 184 / var(--tw-text-opacity, 1))
+}
+
+.ml-scope .text-slate-500 {
+  --tw-text-opacity: 1;
+  color: rgb(100 116 139 / var(--tw-text-opacity, 1))
+}
+
+.ml-scope .text-slate-600 {
+  --tw-text-opacity: 1;
+  color: rgb(71 85 105 / var(--tw-text-opacity, 1))
+}
+
+.ml-scope .text-slate-700 {
+  --tw-text-opacity: 1;
+  color: rgb(51 65 85 / var(--tw-text-opacity, 1))
+}
+
+.ml-scope .text-slate-900 {
+  --tw-text-opacity: 1;
+  color: rgb(15 23 42 / var(--tw-text-opacity, 1))
+}
+
+.ml-scope .transition-colors {
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms
+}
+
+.ml-scope .transition-transform {
+  transition-property: transform;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms
+}
+
+.ml-scope .hover\:text-indigo-600:hover {
+  --tw-text-opacity: 1;
+  color: rgb(79 70 229 / var(--tw-text-opacity, 1))
+}
+
+.ml-scope .hover\:text-indigo-800:hover {
+  --tw-text-opacity: 1;
+  color: rgb(55 48 163 / var(--tw-text-opacity, 1))
+}
+
+.ml-scope .hover\:text-slate-600:hover {
+  --tw-text-opacity: 1;
+  color: rgb(71 85 105 / var(--tw-text-opacity, 1))
+}
+
+.ml-scope .focus\:ring-indigo-500:focus {
+  --tw-ring-opacity: 1;
+  --tw-ring-color: rgb(99 102 241 / var(--tw-ring-opacity, 1))
+}
+
+.ml-scope .active\:scale-95:active {
+  --tw-scale-x: .95;
+  --tw-scale-y: .95;
+  transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))
+}
+
+.ml-scope :is(.group:hover .group-hover\:text-slate-800) {
+  --tw-text-opacity: 1;
+  color: rgb(30 41 59 / var(--tw-text-opacity, 1))
+}
+
+@media (min-width: 640px) {
+  .ml-scope .sm\:mx-0 {
+    margin-left: 0px;
+    margin-right: 0px
+  }
+
+  .ml-scope .sm\:p-8 {
+    padding: 2rem
+  }
+}
+
+.ml-scope :is(.ml-dark .dark\:via-white\/10) {
+  --tw-gradient-to: rgb(255 255 255 / 0)  var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), rgb(255 255 255 / 0.1) var(--tw-gradient-via-position), var(--tw-gradient-to)
+}
+
+.ml-scope :is(.ml-dark .dark\:text-slate-300) {
+  --tw-text-opacity: 1;
+  color: rgb(203 213 225 / var(--tw-text-opacity, 1))
+}
+
+.ml-scope :is(.ml-dark .dark\:text-slate-400) {
+  --tw-text-opacity: 1;
+  color: rgb(148 163 184 / var(--tw-text-opacity, 1))
+}
+
+.ml-scope :is(.ml-dark .dark\:text-white) {
+  --tw-text-opacity: 1;
+  color: rgb(255 255 255 / var(--tw-text-opacity, 1))
+}
+
+.ml-scope :is(.ml-dark .dark\:hover\:text-slate-200:hover) {
+  --tw-text-opacity: 1;
+  color: rgb(226 232 240 / var(--tw-text-opacity, 1))
+}
+:where(#loginOverlay *), :where(#loginOverlay ::before), :where(#loginOverlay ::after) { --tw-translate-x: 0; --tw-translate-y: 0; --tw-rotate: 0; --tw-skew-x: 0; --tw-skew-y: 0; --tw-scale-x: 1; --tw-scale-y: 1; }
+#loginOverlay a { text-decoration: none; }
+#loginOverlay a:hover { text-decoration: none; }
