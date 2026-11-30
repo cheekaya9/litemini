@@ -1825,15 +1825,15 @@
                 <button id="undoBtn" class="btn btn-light btn-sm rounded-circle shadow-sm flex-shrink-0 position-relative" title="تراجع" disabled><i class="fas fa-undo"></i><span id="undoBadge" class="badge bg-danger text-white position-absolute" style="display:none;font-size:0.55rem;top:-4px;right:-4px;min-width:16px;height:16px;line-height:10px;border-radius:50%;padding:3px 4px">0</span></button>
                 <button id="historyBtn" class="btn btn-light btn-sm rounded-circle shadow-sm flex-shrink-0" title="سجل العمليات"><i class="fas fa-history"></i></button>
             </div>
-            <div class="p-2 border-top d-flex justify-content-between align-items-center">
-                <div id="paginationMeta" class="text-muted small">الصفحة 0 من 0</div>
-                <div id="pagination" class="d-flex gap-1"></div>
-            </div>
             <div class="table-scroll-viewport">
                 <table class="data-table" id="shipmentsDataTable">
                     <thead id="tableHeader"></thead>
                     <tbody id="tableBody"><tr><td colspan="15" class="text-center py-5">قم بتحميل الملف للبدء</td></tr></tbody>
                 </table>
+            </div>
+            <div class="p-2 border-top d-flex justify-content-between align-items-center">
+                <div id="paginationMeta" class="text-muted small">الصفحة 0 من 0</div>
+                <div id="pagination" class="d-flex gap-1"></div>
             </div>
             <div class="table-resize-handle" id="tableResizeHandle"></div>
         </section>
@@ -3039,7 +3039,8 @@
             return;
         }
 
-        meta.innerText = `الصفحة ${currentTablePage} من ${totalPages} (إجمالي ${currentDisplayData.length})`;
+        var _onPage = Math.min(ROWS_PER_PAGE, currentDisplayData.length - (currentTablePage - 1) * ROWS_PER_PAGE);
+        meta.innerText = `الصفحة ${currentTablePage} من ${totalPages} (في الصفحة: ${_onPage})`;
         
         let html = "";
         
