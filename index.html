@@ -895,6 +895,10 @@
         .logout-btn:hover { background: rgba(239,68,68,0.1); }
         /* Tab bar */
         .tab-bar { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; padding: 0.5rem 0; flex-shrink: 0; }
+        .tab-info { margin-inline-start: 0; margin-inline-end: auto; min-width: 0; white-space: nowrap; flex-shrink: 1; overflow: hidden; }
+        .tab-info > * { white-space: nowrap; }
+        #fileNameBadge.hide-chip { display: none !important; }
+        @media (max-width: 1599px) { .tab-bar { flex-wrap: wrap; } .tab-info { flex-basis: 100%; order: -1; margin: 0; } }
         .tab-bar-tabs { display: flex; gap: 0.25rem; }
         .tab-btn { font-size: 0.8rem; font-weight: 700; padding: 0.35rem 1rem; border: 1px solid #e2e8f0; border-radius: 20px; background: transparent; color: #64748b; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
         .tab-btn:hover { background: #f1f5f9; }
@@ -1646,6 +1650,18 @@
         </aside>
         <div class="app-main-content d-flex flex-column gap-2" id="mainContentArea" style="flex:1;min-width:0">
             <div class="tab-bar" id="tabBar" style="display:none">
+                <div class="tab-info align-items-center gap-2" id="fileNameRow" style="display:none">
+                            <div class="d-flex align-items-center gap-2 px-3 py-1 rounded-pill" style="font-size:0.85rem;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:1;min-width:0" id="fileNameBadge">
+                                <i class="fas fa-file-excel"></i>
+                                <span id="fileNameDisplay"></span>
+                                <span id="fileSourceBadge" class="badge rounded-pill" style="font-size:0.65rem;font-weight:800;padding:2px 8px;flex-shrink:0"></span>
+                            </div>
+                
+                            <span id="loggedInUserBadge" class="user-badge" style="display:none">
+                                <i class="fas fa-user-check"></i>
+                                <span id="loggedInUserName"></span>
+                            </span>
+                        </div>
                 <div class="tab-bar-tabs">
                     <button class="tab-btn active" data-tab="shipments"><i class="fas fa-truck me-1"></i> تسكين الشحنات</button>
                     <button class="tab-btn" data-tab="dataentry" id="tabDataEntry" style="display:none"><i class="fas fa-keyboard me-1"></i> داتا انتري</button>
@@ -1718,18 +1734,6 @@
 
                 <input type="file" id="excelFileInput" accept=".xlsx,.xls,.xlsb,.xlsm,.csv,.ods" style="display:none">
 
-                <div class="d-flex justify-content-between align-items-center mt-3 gap-3" id="fileNameRow" style="display:none">
-                    <div class="d-flex align-items-center gap-2 px-3 py-1 rounded-pill" style="font-size:0.85rem;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:1;min-width:0" id="fileNameBadge">
-                        <i class="fas fa-file-excel"></i>
-                        <span id="fileNameDisplay"></span>
-                        <span id="fileSourceBadge" class="badge rounded-pill" style="font-size:0.65rem;font-weight:800;padding:2px 8px;flex-shrink:0"></span>
-                    </div>
-
-                    <span id="loggedInUserBadge" class="user-badge" style="display:none">
-                        <i class="fas fa-user-check"></i>
-                        <span id="loggedInUserName"></span>
-                    </span>
-                </div>
 
             </div>
 
@@ -6856,6 +6860,7 @@
             document.getElementById('shipmentsSection').style.display = tab === 'shipments' ? 'block' : 'none';
             document.getElementById('accountsSection').style.display = tab === 'accounts' ? 'block' : 'none';
             document.getElementById('dataEntrySection').style.display = tab === 'dataentry' ? 'block' : 'none';
+            var _fnb = document.getElementById('fileNameBadge'); if (_fnb) _fnb.classList.toggle('hide-chip', tab !== 'shipments');
             document.getElementById('filterSidebar').style.display = tab === 'shipments' ? '' : 'none';
             if (tab === 'accounts') fetchAccounts();
             if (tab === 'dataentry') deOpen();
