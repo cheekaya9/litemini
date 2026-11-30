@@ -2460,6 +2460,7 @@
     }
 
     function readWorkbookFile(bytes, name) {
+        _xlBytes = /\.(xlsx|xlsm)$/i.test(name || '') ? bytes : null;
         if (/\.csv$/i.test(name || '')) {
             let text = new TextDecoder('utf-8').decode(bytes);
             if (text.indexOf('�') !== -1) { try { text = new TextDecoder('windows-1256').decode(bytes); } catch (e) {} }
@@ -2503,6 +2504,7 @@
         const ref = XLSX.utils.decode_range(ws['!ref']);
         const range = { s: { r: pick.headerRow, c: pick.firstCol }, e: { r: ref.e.r, c: pick.lastCol } };
         const json = XLSX.utils.sheet_to_json(ws, { range: range, defval: '' });
+        try { await ccAttachFileColors(json, ws, pick, range, fileName); } catch (e) { console.warn('ألوان الملف', e); _fileHasColors = false; }
         const headers = json.length ? Object.keys(json[0]) : [];
         // dates stored as Excel serial numbers -> d/m/yyyy text
         const dateHeaders = headers.filter(function(h) { return colMap[h] === 'date'; });
@@ -2593,6 +2595,7 @@
                     }
                     showLoading(true, 'جاري بناء مؤشرات البيانات...', 95);
                     await sleep(0);
+                    ccFromFileRows(filteredJson, fullDataset);
                     buildCaches();
                     buildStatsCache();
                     _updateArchiveBtnStyle();
@@ -2742,6 +2745,7 @@
             await sleep(0);
             buildCaches();
             buildStatsCache();
+            ccFromFileRows(filteredJson, fullDataset);
             _updateArchiveBtnStyle();
             modifiedCells.clear(); _deletedRowIds.clear(); actionHistory = []; errorCache.clear(); updateChangesBadge(); _sidebarCache = {};
             // Load history from sheet
@@ -5392,6 +5396,7 @@
                 body: JSON.stringify(payload)
             });
             if (res.ok) {
+                await ccUploadForPayload(payload);
                 _clearAllSyncFailures();
                 updateChangesBadge();
                 fetchDailyFilterValues();
@@ -7279,6 +7284,110 @@
     }
 
     // ======================== LOAD FROM SUPABASE ========================
+    // ======================== ألوان ملف Excel ========================
+    var _xlBytes = null, _fileHasColors = false;
+    function ccHexLum(h) { var n = parseInt(String(h).replace('#', ''), 16) || 0, r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255; return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; }
+    function ccIsDark() { var d = document.getElementById('darkTheme'); return !!d && !d.disabled; }
+    function _xlTint(hex, tint) {
+        var n = parseInt(hex, 16), c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(function(v) { return Math.round(tint < 0 ? v * (1 + tint) : v * (1 - tint) + 255 * tint); });
+        return ((1 << 24) + (c[0] << 16) + (c[1] << 8) + c[2]).toString(16).slice(1);
+    }
+    var _XL_IDX = { 0: '000000', 1: 'FFFFFF', 2: 'FF0000', 3: '00FF00', 4: '0000FF', 5: 'FFFF00', 6: 'FF00FF', 7: '00FFFF', 8: '000000', 9: 'FFFFFF', 10: 'FF0000', 11: '00FF00', 12: '0000FF', 13: 'FFFF00', 14: 'FF00FF', 15: '00FFFF', 16: '800000', 17: '008000', 18: '000080', 19: '808000', 20: '800080', 21: '008080', 22: 'C0C0C0', 23: '808080' };
+    async function xlsxCellColors(bytes, sheetName) {
+        var zip = await JSZip.loadAsync(bytes);
+        var rd = async function(p) { var f = zip.file(p); return f ? await f.async('string') : ''; };
+        var dp = new DOMParser(), xml = function(t) { return dp.parseFromString(t, 'application/xml'); };
+        var wbx = xml(await rd('xl/workbook.xml')), rels = xml(await rd('xl/_rels/workbook.xml.rels'));
+        var rid = null, sh = wbx.getElementsByTagName('sheet');
+        for (var i = 0; i < sh.length; i++) if (sh[i].getAttribute('name') === sheetName) { rid = sh[i].getAttribute('r:id') || sh[i].getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id'); break; }
+        if (!rid) return {};
+        var target = null, rl = rels.getElementsByTagName('Relationship');
+        for (var j = 0; j < rl.length; j++) if (rl[j].getAttribute('Id') === rid) { target = rl[j].getAttribute('Target'); break; }
+        if (!target) return {};
+        var sheetPath = target.charAt(0) === '/' ? target.slice(1) : 'xl/' + target.replace(/^\.\//, '');
+        var sty = xml(await rd('xl/styles.xml')), th = xml(await rd('xl/theme/theme1.xml'));
+        // theme palette: index 0 lt1, 1 dk1, 2 lt2, 3 dk2, 4-9 accents
+        var scheme = th.getElementsByTagName('a:clrScheme')[0], tc = [];
+        if (scheme) for (var k = 0; k < scheme.children.length; k++) { var ch = scheme.children[k].children[0]; tc.push(ch ? (ch.getAttribute('val') || ch.getAttribute('lastClr') || '000000').toUpperCase() : '000000'); }
+        var themeMap = function(i) { return i === 0 ? tc[1] : i === 1 ? tc[0] : i === 2 ? tc[3] : i === 3 ? tc[2] : tc[i]; };
+        var colorOf = function(el) {
+            if (!el) return null;
+            var hex = null;
+            if (el.getAttribute('rgb')) hex = el.getAttribute('rgb').slice(-6);
+            else if (el.getAttribute('theme') != null && tc.length) hex = themeMap(parseInt(el.getAttribute('theme'), 10));
+            else if (el.getAttribute('indexed') != null) hex = _XL_IDX[parseInt(el.getAttribute('indexed'), 10)] || null;
+            if (!hex || !/^[0-9a-fA-F]{6}$/.test(hex)) return null;
+            var tint = parseFloat(el.getAttribute('tint') || '0');
+            if (tint) hex = _xlTint(hex, tint);
+            return '#' + hex.toLowerCase();
+        };
+        var kids = function(tag) { var e = sty.getElementsByTagName(tag)[0]; return e ? Array.prototype.slice.call(e.children) : []; };
+        var fonts = kids('fonts').map(function(f) { var c = f.getElementsByTagName('color')[0], b = f.getElementsByTagName('b')[0]; return { f: colorOf(c), w: !!b && b.getAttribute('val') !== '0' && b.getAttribute('val') !== 'false' }; });
+        var fills = kids('fills').map(function(f) { var p = f.getElementsByTagName('patternFill')[0]; return p && p.getAttribute('patternType') === 'solid' ? colorOf(p.getElementsByTagName('fgColor')[0]) : null; });
+        var xfsEl = sty.getElementsByTagName('cellXfs')[0], xfs = xfsEl ? Array.prototype.slice.call(xfsEl.children) : [];
+        var styleOf = xfs.map(function(x) {
+            var fo = fonts[parseInt(x.getAttribute('fontId') || '0', 10)] || {}, fi = fills[parseInt(x.getAttribute('fillId') || '0', 10)] || null;
+            var f = fo.f && fo.f !== '#000000' ? fo.f : null, b = fi && fi !== '#ffffff' ? fi : null, w = !!fo.w;
+            return (f || b || w) ? { f: f, b: b, w: w } : null;
+        });
+        var sx = await rd(sheetPath), out = {}, re = /<c\s+([^>]*?)\/?>/g, m;
+        while ((m = re.exec(sx))) {
+            var at = m[1], rm = /\br="([A-Z]+[0-9]+)"/.exec(at), sm = /\bs="(\d+)"/.exec(at);
+            if (!rm || !sm) continue;
+            var st = styleOf[parseInt(sm[1], 10)];
+            if (st) out[rm[1]] = st;
+        }
+        return out;
+    }
+    async function ccAttachFileColors(json, ws, pick, range, name) {
+        _fileHasColors = false;
+        if (!_xlBytes || !json.length) return;
+        var colors = await xlsxCellColors(_xlBytes, pick.sheet);
+        if (!Object.keys(colors).length) return;
+        var keys = Object.keys(json[0]);
+        if (keys.length !== range.e.c - range.s.c + 1) return;
+        var rowsIdx = [];
+        for (var r = range.s.r + 1; r <= range.e.r; r++) {
+            var any = false;
+            for (var c = range.s.c; c <= range.e.c; c++) { var cell = ws[XLSX.utils.encode_cell({ r: r, c: c })]; if (cell && cell.v !== undefined && cell.v !== null) { any = true; break; } }
+            if (any) rowsIdx.push(r);
+        }
+        if (rowsIdx.length !== json.length) { console.warn('ألوان الملف: عدم تطابق الصفوف، تم تجاهل الألوان'); return; }
+        for (var i = 0; i < json.length; i++) {
+            var cc = null;
+            for (var k = 0; k < keys.length; k++) {
+                var st = colors[XLSX.utils.encode_cell({ r: rowsIdx[i], c: range.s.c + k })];
+                if (st) { (cc = cc || {})[colMap[keys[k]] || keys[k]] = st; }
+            }
+            if (cc) Object.defineProperty(json[i], '__cc', { value: cc, enumerable: false });
+        }
+    }
+    function ccFromFileRows(rows, dataset) {
+        cellColors = {}; _fileHasColors = false;
+        for (var i = 0; i < rows.length; i++) {
+            var cc = rows[i].__cc, r = dataset[i];
+            if (cc && r && r.code) { cellColors[String(r.code)] = cc; _fileHasColors = true; }
+        }
+    }
+    async function ccUploadForPayload(payload) {
+        if (!_fileHasColors) return;
+        try {
+            var codes = [], ups = [];
+            payload.forEach(function(p) {
+                var code = String(p['كود الشحنة'] || ''); if (!code) return; codes.push(code);
+                var m = cellColors[code]; if (m) Object.keys(m).forEach(function(col) { var c = m[col]; ups.push({ code: code, col: col, f: c.f || null, b: c.b || null, w: !!c.w }); });
+            });
+            for (var i = 0; i < codes.length; i += 80) {
+                var q = codes.slice(i, i + 80).map(function(c) { return '"' + c.replace(/"/g, '') + '"'; }).join(',');
+                await fetch(SUPABASE_BASE + '/rest/v1/cell_colors?code=in.(' + encodeURIComponent(q) + ')', { method: 'DELETE', headers: Object.assign({}, SUPABASE_HEADERS, { 'Prefer': 'return=minimal' }) });
+            }
+            for (var j = 0; j < ups.length; j += 500) {
+                var res = await fetch(SUPABASE_BASE + '/rest/v1/cell_colors?on_conflict=code,col', { method: 'POST', headers: Object.assign({}, SUPABASE_HEADERS, { 'Prefer': 'resolution=merge-duplicates,return=minimal' }), body: JSON.stringify(ups.slice(j, j + 500)) });
+                if (!res.ok) throw new Error(res.status);
+            }
+        } catch (e) { console.warn('cell colors upload', e); Swal.fire({ toast: true, position: 'top', icon: 'warning', title: 'تم رفع الشحنات لكن تعذّر حفظ الألوان', showConfirmButton: false, timer: 3500 }); }
+    }
+
     // ======================== تلوين الخطوط / الخلايا ========================
     var cellColors = {}, colorSel = new Set(), _ccLast = null;
     var CC_PAL = ['#ef4444','#f97316','#eab308','#22c55e','#06b6d4','#3b82f6','#a855f7','#ec4899','#ffffff','#94a3b8','#111827'];
@@ -7302,6 +7411,8 @@
         var m = cellColors[code]; if (!m) return '';
         var a = m['*'], c = m[col]; if (!a && !c) return '';
         var f = (c && c.f) || (a && a.f), b = (c && c.b) || (a && a.b), w = (c && c.w) || (a && a.w);
+        if (b && !f) f = ccHexLum(b) > 0.5 ? '#111827' : '#ffffff';
+        else if (f && !b && ccIsDark() && ccHexLum(f) < 0.2) f = null;
         return (b ? 'background:' + b + ';' : '') + (f ? 'color:' + f + ';' : '') + (w ? 'font-weight:700;' : '');
     }
     function ccRowOf(td) { var tr = td.closest('tr'); return tr ? fullDataset.find(function(x) { return x._id == tr.getAttribute('data-id'); }) : null; }
