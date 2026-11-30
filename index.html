@@ -6611,26 +6611,8 @@
         if (!profile.approved) { signOutSession(); throw new Error('الحساب غير مفعل. الرجاء التواصل مع الإدارة'); }
         currentUser = profile;
         localStorage.setItem('current_user', JSON.stringify(profile));
-        if (halkRedirect(profile, authData)) return new Promise(function() {}); // انتقال لصفحة الدور: لا يكمل تحميل التطبيق
+        if (profile.role === 'rep' || profile.role === 'follower') { signOutSession(); throw new Error('هذا الحساب غير متاح في هذه النسخة. الرجاء التواصل مع الإدارة'); }
         return profile;
-    }
-
-    // المندوب والمتابع يعملان من صفحاتهما المستقلة (rep-dashboard / followup-dashboard) بنفس الحساب والجلسة
-    function halkRedirect(profile, authData) {
-        var inApk = !!window.AndroidBridge && !/[?&]full=1\b/.test(location.search);
-        // المدير داخل تطبيق الأندرويد يفتح على «وضع المدير — تصفح اليوميات»؛ على الكمبيوتر يبقى minilite الكامل (أو ?full=1 داخل التطبيق)
-        var page = profile.role === 'rep' ? 'rep-dashboard.html' : profile.role === 'follower' ? 'followup-dashboard.html' : (profile.role === 'admin' && inApk) ? 'rep-dashboard.html?adminMode=1' : '';
-        if (!page) return false;
-        try {
-            clearTimeout(_refreshTimer);
-            localStorage.setItem('user', JSON.stringify({ id: profile.id, username: profile.username, full_name: profile.username, phone: profile.phone, role: profile.role, approved: true }));
-            localStorage.setItem('halk_handoff', JSON.stringify({
-                access_token: authData.access_token, refresh_token: authData.refresh_token,
-                expires_at: authData.expires_at || (Math.floor(Date.now() / 1000) + (authData.expires_in || 3600)), user: authData.user || null
-            }));
-            location.replace(page);
-            return true;
-        } catch (e) { return false; }
     }
 
     async function tryAutoLogin(refreshToken) {
@@ -7646,6 +7628,5 @@
 
 </script>
 
-<script src="assets/js/app-update.js?v=1"></script>
 </body>
 </html>
