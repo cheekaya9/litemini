@@ -229,6 +229,7 @@
 
         /* Widths */
         .col-select { width: 35px; min-width: 35px; }
+        .col-rn{width:34px;min-width:34px;max-width:34px;padding:0 2px!important;text-align:center;font-size:11px;font-weight:600;color:#94a3b8;background:#16264d;border-inline-start:1px solid #334155;user-select:none;cursor:default}
         .col-assign { width: 110px; min-width: 110px; }
         .col-std { min-width: 60px; position: relative; }
         .col-hidden { display: none !important; }
@@ -2969,7 +2970,7 @@
             }
         }
         _visibleColsCache = [];
-        var html = '<tr><th class="col-select"><input type="checkbox" id="selectAllCheckbox"' + (isAllSelected?' checked':'') + ' onclick="toggleSelectAll(this.checked)"></th>' + (visibleCols.has('m') ? '<th class="col-m" data-col="m" style="width:50px;min-width:50px;max-width:50px;text-align:center">m</th>' : '') + (visibleCols.has('quickAssign') ? '<th class="col-assign"><input type="text" id="quickAssignInput" class="quick-assign-input" placeholder="مندوب..." oninput="updateQuickAssign(this.value)"></th>' : '');
+        var html = '<tr><th class="col-select"><input type="checkbox" id="selectAllCheckbox"' + (isAllSelected?' checked':'') + ' onclick="toggleSelectAll(this.checked)"></th><th class="col-rn">#</th>' + (visibleCols.has('m') ? '<th class="col-m" data-col="m" style="width:50px;min-width:50px;max-width:50px;text-align:center">m</th>' : '') + (visibleCols.has('quickAssign') ? '<th class="col-assign"><input type="text" id="quickAssignInput" class="quick-assign-input" placeholder="مندوب..." oninput="updateQuickAssign(this.value)"></th>' : '');
         for (var i = 0; i < colOrder.length; i++) {
             var c = colOrder[i];
             if (!visibleCols.has(c) || c === 'm') continue;
@@ -3002,6 +3003,7 @@
         }
 
         var parts = [];
+        var _rnMap = new Map(); for (var _i = 0; _i < fullDataset.length; _i++) _rnMap.set(String(fullDataset[_i]._id), _i + 1);
         for (var ri = 0; ri < page.length; ri++) {
             var r = page[ri];
             var rid = r._id;
@@ -3013,7 +3015,7 @@
             for (var ek in errors) { errKeys++; break; }
             var rowClass = (isRowModified ? 'changed-row ' : '') + (errKeys ? 'error-row ' : '') + (r._archived ? 'row-archived ' : '') + (isSelected ? 'bg-primary-subtle' : '');
             var mCell = visibleCols.has('m') ? '<td class="col-m" data-col="m">' + (r.m || '') + '</td>' : '';
-            parts.push('<tr data-id="' + rid + '" class="' + rowClass.trim() + '"><td><input type="checkbox" class="row-checkbox"' + (isSelected?' checked':'') + '></td>' + mCell + (visibleCols.has('quickAssign') ? '<td><button class="row-assign-trigger row-assign-btn ' + ((quickAssignRepName||r.rep)?'':'is-empty') + '" data-id="' + rid + '">' + (quickAssignRepName || r.rep || '...') + '</button></td>' : ''));
+            parts.push('<tr data-id="' + rid + '" class="' + rowClass.trim() + '"><td><input type="checkbox" class="row-checkbox"' + (isSelected?' checked':'') + '></td><td class="col-rn" contenteditable="false">' + (_rnMap.get(ridStr)||'') + '</td>' + mCell + (visibleCols.has('quickAssign') ? '<td><button class="row-assign-trigger row-assign-btn ' + ((quickAssignRepName||r.rep)?'':'is-empty') + '" data-id="' + rid + '">' + (quickAssignRepName || r.rep || '...') + '</button></td>' : ''));
             for (var ci = 0; ci < colLen; ci++) {
                 var c = cols[ci];
                 if (!visibleCols.has(c) || c === 'm') continue;
@@ -3034,7 +3036,7 @@
         }
         
         if (!parts.length) {
-            var fixedCols = 1 + (visibleCols.has('m') ? 1 : 0) + (visibleCols.has('quickAssign') ? 1 : 0);
+            var fixedCols = 2 + (visibleCols.has('m') ? 1 : 0) + (visibleCols.has('quickAssign') ? 1 : 0);
             tbody.innerHTML = '<tr><td colspan="' + Math.min(colLen + fixedCols, 15) + '" class="text-center py-5">' + (fullDataset.length ? 'لا توجد نتائج مطابقة' : 'قم بتحميل الملف للبدء') + '</td></tr>';
         } else {
             tbody.innerHTML = parts.join('');
