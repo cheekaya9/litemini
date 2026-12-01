@@ -167,7 +167,6 @@
         .btn-has-undo { color: var(--primary) !important; border-color: var(--primary) !important; }
         .data-table tr { transition: background-color 0.2s; }
         .data-table tr:hover { background-color: rgba(37, 99, 235, 0.04) !important; }
-        .data-table th.hdr-sel { outline: 3px solid #3b82f6; outline-offset: -3px; }
         .data-table td.fill-src { outline: 2px solid #3b82f6; outline-offset: -2px; }
         .data-table td.fill-range { background: rgba(59,130,246,.25) !important; outline: 1px dashed #60a5fa; outline-offset: -1px; }
         #fillHandle { position: fixed; z-index: 1500; width: 10px; height: 10px; background: #3b82f6; border: 2px solid #fff; cursor: crosshair; box-sizing: content-box; border-radius: 1px; }
@@ -2982,7 +2981,6 @@
             html += '<th class="col-std' + (hasFilter ? ' col-filtered' : '') + '" data-col="' + c + '" ' + (w||'') + '><button class="column-filter-trigger ' + (hasFilter ? 'active' : '') + '" onclick="toggleColFilter(\'' + c + '\', this)"><span>' + (colDisplay[c] || c) + '</span>' + (hasFilter ? '<span class="column-filter-trigger-value">' + label + '</span>' : '') + '</button><div class="resizer" onmousedown="initResize(event, \'' + c + '\')"></div></th>';
         }
         thead.innerHTML = html + '</tr>';
-        ccApplyHeaders();
     }
     function renderTable() {
         if (!_headerBuilt) { buildTableHeader(); _headerBuilt = true; }
@@ -7373,7 +7371,7 @@
         }
     }
     function ccFromFileRows(rows, dataset) {
-        var _hd = cellColors['__hdr__']; cellColors = {}; if (_hd) cellColors['__hdr__'] = _hd; _fileHasColors = false;
+        cellColors = {}; _fileHasColors = false;
         for (var i = 0; i < rows.length; i++) {
             var cc = rows[i].__cc, r = dataset[i];
             if (cc && r && r.code) { cellColors[String(r.code)] = cc; _fileHasColors = true; }
@@ -7398,48 +7396,6 @@
         } catch (e) { console.warn('cell colors upload', e); Swal.fire({ toast: true, position: 'top', icon: 'warning', title: 'تم رفع الشحنات لكن تعذّر حفظ الألوان', showConfirmButton: false, timer: 3500 }); }
     }
 
-    // ======================== تلوين رؤوس الأعمدة (نفس لوحة 🎨) ========================
-    var hdrSel = new Set();
-    function ccApplyHeaders() {
-        var m = cellColors['__hdr__'] || {};
-        document.querySelectorAll('#tableHeader th[data-col]').forEach(function(th) {
-            var col = th.getAttribute('data-col'), c = m[col], bt = th.querySelector('.column-filter-trigger');
-            ['background', 'color', 'font-weight'].forEach(function(p) { th.style.removeProperty(p); });
-            if (bt) { ['background', 'color', 'border-color'].forEach(function(p) { bt.style.removeProperty(p); }); }
-            if (c && (c.f || c.b || c.w)) {
-                var f = c.f, b = c.b;
-                if (b && !f) f = ccHexLum(b) > 0.5 ? '#111827' : '#ffffff';
-                if (b) th.style.setProperty('background', b, 'important');
-                if (f) th.style.setProperty('color', f, 'important');
-                if (c.w) th.style.setProperty('font-weight', '700', 'important');
-                if (bt) {
-                    if (f) bt.style.setProperty('color', f, 'important');
-                    if (b) { bt.style.setProperty('background', 'rgba(255,255,255,.14)', 'important'); bt.style.setProperty('border-color', 'rgba(255,255,255,.4)', 'important'); }
-                }
-            }
-            th.classList.toggle('hdr-sel', hdrSel.has(col));
-        });
-    }
-    function ccHdrClearSel() { if (hdrSel.size) { hdrSel.clear(); ccApplyHeaders(); } }
-    (function hdrInit() {
-        var th = document.getElementById('tableHeader'); if (!th) return;
-        var pick = function(e) {
-            var cell = e.target.closest('th[data-col]');
-            if (!cell || cell.getAttribute('data-col') === 'm') return;
-            if (e.type === 'click' && (e.target.closest('.column-filter-trigger') || e.target.closest('[onmousedown]'))) return;
-            if (e.type === 'contextmenu') { if (e.target.closest('[onmousedown]')) return; e.preventDefault(); }
-            if (!ccCanUse()) return;
-            var col = cell.getAttribute('data-col');
-            if (e.ctrlKey || e.metaKey) { if (hdrSel.has(col)) hdrSel.delete(col); else hdrSel.add(col); }
-            else if (hdrSel.size === 1 && hdrSel.has(col)) hdrSel.clear();
-            else { hdrSel.clear(); hdrSel.add(col); }
-            if (hdrSel.size) ccClearSel();
-            ccApplyHeaders();
-        };
-        th.addEventListener('click', pick); th.addEventListener('contextmenu', pick);
-        document.getElementById('tableBody').addEventListener('mousedown', function() { ccHdrClearSel(); }, true);
-    })();
-
     // ======================== تلوين الخطوط / الخلايا ========================
     var cellColors = {}, colorSel = new Set(), _ccLast = null;
     var CC_PAL = ['#ef4444','#f97316','#eab308','#22c55e','#06b6d4','#3b82f6','#a855f7','#ec4899','#ffffff','#94a3b8','#111827'];
@@ -7458,7 +7414,6 @@
                 from += step;
             }
         } catch (e) { console.warn('cell colors', e); }
-        ccApplyHeaders();
     }
     function ccStyle(code, col) {
         var m = cellColors[code]; if (!m) return '';
@@ -7473,7 +7428,6 @@
     function ccClearSel() { colorSel.clear(); document.querySelectorAll('#tableBody td.color-sel').forEach(function(t) { t.classList.remove('color-sel'); }); }
     function ccTargets() {
         var out = [];
-        if (hdrSel.size) { hdrSel.forEach(function(c) { out.push({ code: '__hdr__', col: c }); }); return out; }
         var tds = Array.prototype.slice.call(document.querySelectorAll('#tableBody td.color-sel'));
         if (!tds.length && _ccLast && document.body.contains(_ccLast)) tds = [_ccLast];
         tds.forEach(function(td) { var r = ccRowOf(td); if (r && r.code) out.push({ code: String(r.code), col: td.getAttribute('data-col') }); });
@@ -7486,11 +7440,10 @@
         var t = ccTargets();
         if (!t.length) { Swal.fire({ toast: true, position: 'top', icon: 'info', title: 'حدّد خلية أولًا (Ctrl+نقر لتحديد عدّة خلايا، Shift+نقر لنطاق)', showConfirmButton: false, timer: 2600 }); return; }
         var ups = {}, dels = [];
-        var _isHdr = t[0].code === '__hdr__';
         t.forEach(function(x) {
-            var col = (opt.row && !_isHdr) ? '*' : x.col;
+            var col = opt.row ? '*' : x.col;
             if (opt.clear) {
-                if ((opt.row && !_isHdr) || x.col === '*') { delete cellColors[x.code]; dels.push({ code: x.code }); }
+                if (opt.row || x.col === '*') { delete cellColors[x.code]; dels.push({ code: x.code }); }
                 else { if (cellColors[x.code]) delete cellColors[x.code][col]; dels.push({ code: x.code, col: col }); }
                 return;
             }
@@ -7500,7 +7453,7 @@
             (cellColors[x.code] = cellColors[x.code] || {})[col] = n;
             ups[x.code + '|' + col] = { code: x.code, col: col, f: n.f, b: n.b, w: !!n.w };
         });
-        requestRender(); ccApplyHeaders();
+        requestRender();
         _syncBegin();
         try {
             var arr = Object.keys(ups).map(function(k) { return ups[k]; });
@@ -7527,11 +7480,6 @@
             '<label class="cc-chk"><input type="checkbox" id="ccRow"> تطبيق على كل الصف</label>' +
             '<div class="cc-acts"><button type="button" class="btn btn-sm btn-outline-secondary" id="ccBold"><b>B</b> عريض</button><button type="button" class="btn btn-sm btn-outline-danger" id="ccClear"><i class="fas fa-eraser"></i> إزالة اللون</button></div>' +
             '<div class="cc-h">Ctrl+نقر: عدّة خلايا · Shift+نقر: نطاق</div>';
-        if (hdrSel.size) {
-            var _nm = Array.from(hdrSel).map(function(c) { return colDisplay[c] || c; }).join('، ');
-            p.querySelector('.cc-t').innerHTML = '<i class="fas fa-palette"></i> تلوين رأس العمود: ' + _nm.replace(/</g, '&lt;');
-            p.querySelector('#ccRow').closest('label').style.display = 'none'; p.querySelector('.cc-h').textContent = 'Ctrl+نقر على رؤوس أخرى لتحديد أكثر من عمود';
-        }
         document.body.appendChild(p);
         var w = p.offsetWidth; p.style.top = (rc.bottom + 8) + 'px'; p.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, rc.left + rc.width / 2 - w / 2)) + 'px';
         p.addEventListener('click', function(e) {
