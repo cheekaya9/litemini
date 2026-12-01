@@ -167,6 +167,10 @@
         .btn-has-undo { color: var(--primary) !important; border-color: var(--primary) !important; }
         .data-table tr { transition: background-color 0.2s; }
         .data-table tr:hover { background-color: rgba(37, 99, 235, 0.04) !important; }
+        .data-table td.fill-src { outline: 2px solid #3b82f6; outline-offset: -2px; }
+        .data-table td.fill-range { background: rgba(59,130,246,.25) !important; outline: 1px dashed #60a5fa; outline-offset: -1px; }
+        #fillHandle { position: fixed; z-index: 1500; width: 10px; height: 10px; background: #3b82f6; border: 2px solid #fff; cursor: crosshair; box-sizing: content-box; border-radius: 1px; }
+        body.fill-dragging, body.fill-dragging * { cursor: crosshair !important; user-select: none !important; }
         .data-table td.color-sel { outline: 2px solid #3b82f6; outline-offset: -2px; }
         .cc-pop { position: fixed; z-index: 10050; width: 262px; background: #fff; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 14px; padding: 12px; box-shadow: 0 12px 34px rgba(0,0,0,.28); direction: rtl; font-size: .85rem; }
         .cc-t { font-weight: 800; margin-bottom: 6px; } .cc-l { color: #64748b; margin: 8px 0 3px; font-weight: 600; } .cc-h { color: #94a3b8; font-size: .72rem; margin-top: 8px; }
@@ -940,6 +944,10 @@
         #bulkActionBar.shake { animation: selShake .35s; }
         /* Cloud sync status chip (header) */
         .sync-chip { height: 36px; border-radius: 999px; padding: 0 14px; display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 0.8rem; border: 1px solid; white-space: nowrap; flex-shrink: 0; }
+        .sync-chip { position: relative; overflow: hidden; }
+        .sync-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(59,130,246,.25); }
+        .sync-bar i { display: block; height: 40%; width: 40%; background: linear-gradient(90deg, #3b82f6, #60a5fa); border-radius: 4px; animation: syncSlide 1.1s ease-in-out infinite alternate; }
+        @keyframes syncSlide { from { margin-inline-start: 0; } to { margin-inline-start: 60%; } }
         .sync-chip small { font-weight: 500; opacity: .7; }
         .sync-chip.ok { background: rgba(16,185,129,.12); border-color: rgba(16,185,129,.5); } .sync-chip.ok i { color: #10b981; }
         .sync-chip.sy { background: rgba(59,130,246,.12); border-color: rgba(59,130,246,.5); } .sync-chip.sy i { color: #3b82f6; }
@@ -3194,7 +3202,7 @@
             r.employee = localStorage.getItem('employee_name') || 'موظف';
             patchServerRow(r, 'employee', r.employee);
             updateChangesBadge();
-            if(c === 'phone' || c === 'altPhone' || c === 'amount' || c === 'shipping' || c === 'paid' || c === 'rep' || c === 'status') {
+            if(!_fillBatch && (c === 'phone' || c === 'altPhone' || c === 'amount' || c === 'shipping' || c === 'paid' || c === 'rep' || c === 'status')) {
                 applyFilters();
                 if(c === 'rep' || c === 'status' || c === 'sender') refreshSidebar();
             } else {
@@ -5168,8 +5176,8 @@
         var n = _pendingSyncFailures.size, cls, html, tip;
         if (!navigator.onLine) { cls = 'er'; html = '<i class="fas fa-wifi"></i> غير متصل'; tip = 'لا يوجد إنترنت، التعديلات ستُرسل عند عودته'; }
         else if (n) { cls = 'er'; html = '<i class="fas fa-exclamation-triangle"></i> ' + n + ' معلّقة'; tip = n + ' تعديل لم يصل للسحابة، تتم إعادة المحاولة تلقائياً'; }
-        else if (_syncInflight) { cls = 'sy'; html = '<i class="fas fa-sync-alt fa-spin"></i> جاري الرفع...'; tip = 'جاري الرفع والتأكد من السحابة'; }
-        else if (_syncLast) { cls = 'ok'; html = '<i class="fas fa-cloud"></i> تم الرفع والتأكد <small>' + new Date(_syncLast).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + '</small>'; tip = 'تم الرفع وتأكدنا من السحابة'; }
+        else if (_syncInflight) { cls = 'sy'; html = '<i class="fas fa-sync-alt fa-spin"></i> جاري الرفع للسحابة... <span class="sync-bar"><i></i></span>'; tip = 'جاري الرفع والتأكد من السحابة'; }
+        else if (_syncLast) { cls = 'ok'; html = '<i class="fas fa-cloud"></i> اترفع واتاكدنا من السحابة <small>' + new Date(_syncLast).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + '</small>'; tip = 'تم الرفع وتأكدنا من السحابة'; }
         else { cls = 'ok'; html = '<i class="fas fa-cloud"></i> متصل بالسحابة'; tip = 'متصل بالسحابة'; }
         el.className = 'sync-chip ' + cls; el.innerHTML = html; el.title = tip;
     }
@@ -7499,6 +7507,98 @@
                 return;
             }
             ccClearSel(); _ccLast = td;
+        });
+    })();
+
+    // ======================== تكرار الخلية لأسفل (مثل Excel) ========================
+    var _fillBatch = false, _fillSrc = null, _fillKey = '', _fillDrag = null, _fillHandle = null, _fillScrollT = null;
+    function fdRowId(td) { var tr = td && td.closest('tr[data-id]'); return tr ? tr.getAttribute('data-id') : null; }
+    function fdEditable(td) { return !!td && td.getAttribute('contenteditable') === 'true' && !!td.getAttribute('data-col'); }
+    function fdRows() { return Array.prototype.slice.call(document.querySelectorAll('#tableBody tr[data-id]')); }
+    function fdClear() { document.querySelectorAll('#tableBody td.fill-range').forEach(function(t) { t.classList.remove('fill-range'); }); }
+    function fdPlace() {
+        var h = _fillHandle; if (!h) return;
+        var td = _fillSrc && document.body.contains(_fillSrc) ? _fillSrc : null;
+        if (!td && _fillKey) { var kk = _fillKey.split('|'); td = document.querySelector('#tableBody tr[data-id="' + kk[0] + '"] td[data-col="' + kk[1] + '"]'); if (td) _fillSrc = td; }
+        var vp = document.querySelector('.table-scroll-viewport');
+        if (!td || !fdEditable(td) || !vp) { h.style.display = 'none'; return; }
+        var r = td.getBoundingClientRect(), v = vp.getBoundingClientRect();
+        if (r.bottom < v.top + 30 || r.bottom > v.bottom || r.left < v.left - 2 || r.right > v.right + 2) { h.style.display = 'none'; return; }
+        h.style.display = 'block'; h.style.left = (r.left - 5) + 'px'; h.style.top = (r.bottom - 5) + 'px';
+    }
+    function fdSetSrc(td) {
+        document.querySelectorAll('#tableBody td.fill-src').forEach(function(t) { t.classList.remove('fill-src'); });
+        _fillSrc = td; _fillKey = td ? fdRowId(td) + '|' + td.getAttribute('data-col') : '';
+        if (td && fdEditable(td)) td.classList.add('fill-src');
+        fdPlace();
+    }
+    async function fdApply(srcTd, targetRows) {
+        var col = srcTd.getAttribute('data-col'), val = srcTd.innerText.trim(), srcId = fdRowId(srcTd);
+        var ids = targetRows.map(function(tr) { return tr.getAttribute('data-id'); }).filter(function(id) { return id !== srcId; });
+        if (!ids.length) return;
+        if (ids.length > 200) {
+            var ok = await Swal.fire({ icon: 'question', title: 'تكرار القيمة', text: 'سيتم تكرار القيمة في ' + ids.length + ' صف. متابعة؟', showCancelButton: true, confirmButtonText: 'نعم', cancelButtonText: 'إلغاء' });
+            if (!ok.isConfirmed) return;
+        }
+        _fillBatch = true;
+        try { ids.forEach(function(id) { editCell(parseInt(id, 10), col, val); }); }
+        finally { _fillBatch = false; }
+        if (['phone', 'altPhone', 'amount', 'shipping', 'paid', 'rep', 'status'].indexOf(col) !== -1) { applyFilters(); if (col === 'rep' || col === 'status') refreshSidebar(); }
+        fdSetSrc(document.querySelector('#tableBody tr[data-id="' + srcId + '"] td[data-col="' + col + '"]'));
+        Swal.fire({ toast: true, position: 'top', icon: 'success', title: 'تم تكرار القيمة في ' + ids.length + ' صف', showConfirmButton: false, timer: 1800 });
+    }
+    function fdRange(srcTd, endTr) {
+        var rows = fdRows(), a = rows.indexOf(srcTd.closest('tr')), b = rows.indexOf(endTr);
+        if (a < 0 || b < 0) return [];
+        return rows.slice(Math.min(a, b), Math.max(a, b) + 1);
+    }
+    (function fdInit() {
+        var tb = document.getElementById('tableBody'); if (!tb) return;
+        var h = document.createElement('div'); h.id = 'fillHandle'; h.title = 'اسحب لتكرار الخلية · نقر مزدوج لتعبئة العمود'; h.style.display = 'none'; document.body.appendChild(h); _fillHandle = h;
+        tb.addEventListener('focusin', function(e) { var td = e.target.closest('td[data-col]'); if (td) fdSetSrc(td); });
+        tb.addEventListener('mousedown', function(e) { if (e.ctrlKey || e.metaKey || e.shiftKey) return; var td = e.target.closest('td[data-col]'); if (td) fdSetSrc(td); }, true);
+        var vp = document.querySelector('.table-scroll-viewport'); if (vp) vp.addEventListener('scroll', fdPlace, { passive: true });
+        window.addEventListener('resize', fdPlace);
+        new MutationObserver(function() { requestAnimationFrame(function() { if (_fillKey) { _fillSrc = null; var kk = _fillKey.split('|'), t = document.querySelector('#tableBody tr[data-id="' + kk[0] + '"] td[data-col="' + kk[1] + '"]'); if (t) { _fillSrc = t; if (fdEditable(t)) t.classList.add('fill-src'); } } fdPlace(); }); }).observe(tb, { childList: true });
+        h.addEventListener('mousedown', function(e) {
+            if (!_fillSrc || e.button !== 0) return; e.preventDefault(); e.stopPropagation();
+            _fillDrag = { src: _fillSrc, end: _fillSrc.closest('tr') };
+            document.body.classList.add('fill-dragging');
+        });
+        document.addEventListener('mousemove', function(e) {
+            if (!_fillDrag) return;
+            var el = document.elementFromPoint(e.clientX, e.clientY), tr = el && el.closest && el.closest('#tableBody tr[data-id]');
+            if (tr) _fillDrag.end = tr;
+            fdClear();
+            var col = _fillDrag.src.getAttribute('data-col');
+            fdRange(_fillDrag.src, _fillDrag.end).forEach(function(r) { var c = r.querySelector('td[data-col="' + col + '"]'); if (c && c !== _fillDrag.src) c.classList.add('fill-range'); });
+            var vp2 = document.querySelector('.table-scroll-viewport'), vr = vp2.getBoundingClientRect();
+            clearInterval(_fillScrollT);
+            if (e.clientY > vr.bottom - 36) _fillScrollT = setInterval(function() { vp2.scrollTop += 22; }, 30);
+            else if (e.clientY < vr.top + 60) _fillScrollT = setInterval(function() { vp2.scrollTop -= 22; }, 30);
+        });
+        document.addEventListener('mouseup', function() {
+            if (!_fillDrag) return;
+            clearInterval(_fillScrollT);
+            var d = _fillDrag; _fillDrag = null; document.body.classList.remove('fill-dragging');
+            var col = d.src.getAttribute('data-col'), rows = fdRange(d.src, d.end);
+            fdClear();
+            if (rows.length > 1) fdApply(d.src, rows);
+        });
+        h.addEventListener('dblclick', function(e) {
+            e.preventDefault(); if (!_fillSrc) return;
+            var rows = fdRows(), i = rows.indexOf(_fillSrc.closest('tr'));
+            if (i >= 0) fdApply(_fillSrc, rows.slice(i));
+        });
+        // Ctrl+D: نسخ القيمة لأسفل (تحديد عدة خلايا في عمود = أولها هو المصدر، أو خلية واحدة = تنسخ من الخلية التي فوقها)
+        tb.addEventListener('keydown', function(e) {
+            if (!((e.ctrlKey || e.metaKey) && (e.key === 'd' || e.key === 'D' || e.key === 'ي'))) return;
+            var td = e.target.closest('td[data-col]'); if (!td || !fdEditable(td)) return;
+            e.preventDefault();
+            var sel = Array.prototype.slice.call(tb.querySelectorAll('td.color-sel')).filter(function(t) { return t.getAttribute('data-col') === td.getAttribute('data-col'); });
+            if (sel.length > 1) { fdApply(sel[0], sel.map(function(t) { return t.closest('tr'); })); return; }
+            var rows = fdRows(), i = rows.indexOf(td.closest('tr'));
+            if (i > 0) { var above = rows[i - 1].querySelector('td[data-col="' + td.getAttribute('data-col') + '"]'); if (above) fdApply(above, [rows[i - 1], rows[i]]); }
         });
     })();
 
