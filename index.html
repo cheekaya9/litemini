@@ -1328,6 +1328,16 @@
         .acc-menu-item:hover { background: rgba(255,255,255,0.08); }
         .acc-menu-item.danger { color: #f87171; }
     </style>
+<style id="hdr2">
+.data-table th{background:color-mix(in srgb,#1d4ed8 13%,#fff);color:#1e293b;font-size:13px;font-weight:700;text-transform:none;letter-spacing:0;border-bottom:1px solid #cbd5e1;text-align:center}
+.data-table th.col-std .column-filter-trigger{background:transparent!important;border:0!important;box-shadow:none;color:inherit;font-size:13px;font-weight:700;align-items:center;padding:2px 4px}
+.data-table th.col-std .column-filter-trigger>span:first-child::after{content:" \25BE";opacity:.6;font-size:12px}
+.data-table th.col-std .column-filter-trigger:hover{background:rgba(59,130,246,.12)!important}
+.data-table th.col-std .column-filter-trigger.active{color:var(--primary)}
+.data-table th.col-rn{background:#e2e8f0;color:#64748b}
+:root[data-theme="dark"] .data-table th,body[data-bs-theme="dark"] .data-table th{background:color-mix(in srgb,#3b82f6 16%,#1e293b);color:#e2e8f0;border-bottom-color:#334155}
+:root[data-theme="dark"] .data-table th.col-rn,body[data-bs-theme="dark"] .data-table th.col-rn{background:#16264d;color:#94a3b8}
+</style>
 </head>
 <body>
 
@@ -7433,7 +7443,7 @@
     function ccTargets() {
         var out = [];
         var tds = Array.prototype.slice.call(document.querySelectorAll('#tableBody td.color-sel'));
-        if (!tds.length && _ccLast && document.body.contains(_ccLast)) tds = [_ccLast];
+        if (!tds.length && !selectedIds.size && _ccLast && document.body.contains(_ccLast)) tds = [_ccLast];
         tds.forEach(function(td) { var r = ccRowOf(td); if (r && r.code) out.push({ code: String(r.code), col: td.getAttribute('data-col') }); });
         if (!out.length && selectedIds.size) {
             selectedIds.forEach(function(id) { var r = fullDataset.find(function(x) { return String(x._id) === String(id); }); if (r && r.code) out.push({ code: String(r.code), col: '*' }); });
@@ -7442,7 +7452,7 @@
     }
     async function ccApply(opt) {
         var t = ccTargets();
-        if (!t.length) { Swal.fire({ toast: true, position: 'top', icon: 'info', title: 'حدّد خلية أولًا (Ctrl+نقر لتحديد عدّة خلايا، Shift+نقر لنطاق)', showConfirmButton: false, timer: 2600 }); return; }
+        if (!t.length) return;
         var ups = {}, dels = [];
         t.forEach(function(x) {
             var col = opt.row ? '*' : x.col;
