@@ -218,6 +218,11 @@
             document.getElementById('repSearchInput').addEventListener('input', renderRepsList);
         }
 
+        // اسم المندوب: من حسابه الحالي في قاعدة البيانات (يتحدّث مع أي تعديل للاسم)، ثم الاسم المحفوظ مع الموقع
+        let repNames = {};
+        function escH(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+        function repNm(rep) { return repNames[rep.rep_id] || rep.rep_name || 'مندوب غير معروف'; }
+
         async function loadRepsData() {
             try {
                 // Fetch latest locations
@@ -237,16 +242,21 @@
                     }
                 });
                 
+                let repIds = null;
+                try {
+                    const pr = await supabaseClient.from(CONFIG.TABLES.USERS).select('id,username,role').eq('role', 'rep');
+                    if (!pr.error && pr.data) { repIds = new Set(); pr.data.forEach(u => { repNames[u.id] = u.username; repIds.add(String(u.id)); }); }
+                } catch (nameErr) { console.warn('rep names:', nameErr); }
                 try {
                     // مندوب آخر موقع له أقدم من آخر 1000 تسجيل (مثلاً أوفلاين من فترة) مش هيظهر فوق، فنجيبه لوحده
-                    const ur = await supabaseClient.from(CONFIG.TABLES.USERS).select('id,username,role').eq('role', 'rep');
-                    const missing = (ur.data || []).filter(u => !latestReps[u.id] && !noLocationIds.has(String(u.id))).slice(0, 40);
+                    const missing = (repIds ? [...repIds] : []).map(id => ({ id })).filter(u => !latestReps[u.id] && !noLocationIds.has(String(u.id))).slice(0, 40);
                     for (const u of missing) {
                         const one = await supabaseClient.from('rep_locations').select('*').eq('rep_id', u.id).order('timestamp', { ascending: false }).limit(1);
                         if (one.data && one.data.length) latestReps[u.id] = one.data[0]; else noLocationIds.add(String(u.id));
                     }
                 } catch (fillErr) { console.warn('fill missing reps:', fillErr); }
-                repsData = Object.values(latestReps);
+                // المناديب الحاليون فقط (حساب محذوف أو غُيّر دوره لا يظهر على الخريطة)
+                repsData = Object.values(latestReps).filter(r => !repIds || repIds.has(String(r.rep_id)));
                 
                 updateMapMarkers();
                 renderRepsList();
@@ -353,7 +363,7 @@
         function checkGeofence(rep) {
             const distance = getDistanceFromLatLonInKm(SERVICE_ZONE.center[0], SERVICE_ZONE.center[1], rep.lat, rep.lng);
             if (distance > SERVICE_ZONE.radiusKm) {
-                console.warn(`Geofence Breach: ${rep.rep_name || rep.rep_id} is out of bounds by ${(distance - SERVICE_ZONE.radiusKm).toFixed(2)} km!`);
+                console.warn(`Geofence Breach: ${repNm(rep)} is out of bounds by ${(distance - SERVICE_ZONE.radiusKm).toFixed(2)} km!`);
                 // Attach a badge to their info if needed.
             }
         }
@@ -370,7 +380,7 @@
                             <i class="fas fa-user"></i>
                         </div>
                         <div>
-                            <h4 class="font-bold text-sm text-slate-800 m-0 leading-tight">${rep.rep_name || rep.rep_id}</h4>
+                            <h4 class="font-bold text-sm text-slate-800 m-0 leading-tight">${escH(repNm(rep))}</h4>
                             <span class="text-[10px] ${info.status==='online'?'text-emerald-500':info.status==='idle'?'text-amber-500':'text-slate-500'} font-bold">${info.text}</span>
                         </div>
                     </div>
@@ -409,7 +419,7 @@
             const container = document.getElementById('repsListContainer');
             const search = document.getElementById('repSearchInput').value.toLowerCase();
             
-            const filtered = repsData.filter(r => (r.rep_name || r.rep_id).toLowerCase().includes(search));
+            const filtered = repsData.filter(r => repNm(r).toLowerCase().includes(search));
             
             if (filtered.length === 0) {
                 container.innerHTML = `<div class="text-center text-slate-500 py-8 text-sm"><i class="fas fa-search block text-2xl mb-2 opacity-50"></i> ${repsData.length === 0 ? mapDiagHtml() : 'لم يتم العثور على نتائج'}</div>`;
@@ -431,7 +441,7 @@
                                 <span class="absolute bottom-0 right-0 w-3.5 h-3.5 ${statusColor} border-2 border-white dark:border-slate-800 rounded-full"></span>
                             </div>
                             <div>
-                                <h4 class="text-sm font-bold text-slate-800 dark:text-white m-0 leading-tight">${rep.rep_name || rep.rep_id}</h4>
+                                <h4 class="text-sm font-bold text-slate-800 dark:text-white m-0 leading-tight">${escH(repNm(rep))}</h4>
                                 <span class="text-[10px] text-slate-500 dark:text-slate-400">${info.text}</span>
                             </div>
                         </div>
@@ -482,7 +492,7 @@
             routeRep = rep;
             const input = document.getElementById('routeDate');
             if (!input.value) input.value = routeTodayStr();
-            document.getElementById('routeTitle').textContent = 'خط سير: ' + (rep.rep_name || rep.rep_id);
+            document.getElementById('routeTitle').textContent = 'خط سير: ' + repNm(rep);
             document.getElementById('routePanel').classList.remove('hidden');
             map.closePopup();
             drawRoute(false);
