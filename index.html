@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html dir="rtl" lang="ar">
 <head>
+<script>try{if(localStorage.getItem('remember_login')==='true'&&localStorage.getItem('refresh_token')){document.documentElement.classList.add('auto-login');setTimeout(function(){document.documentElement.classList.remove('auto-login')},15000)}}catch(e){}</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
     <title>نظام إدارة الشحنات | لوحة التسكين</title>
@@ -856,6 +857,12 @@
             padding: 20px;
         }
         .login-overlay.hidden { display: none !important; }
+        /* دخول تلقائي جارٍ: شاشة تحميل بدل نموذج الدخول (لا يظهر حقل كلمة مرور فارغ) */
+        #autoLoginSplash { display: none; text-align: center; padding: 8px 0 16px; font-weight: 800; font-size: 1.05rem; color: #64748b; }
+        #autoLoginSplash .al-spin { width: 34px; height: 34px; margin: 0 auto 12px; border-radius: 50%; border: 3px solid rgba(100,116,139,.25); border-top-color: #4f46e5; animation: alspin .8s linear infinite; }
+        @keyframes alspin { to { transform: rotate(360deg); } }
+        html.auto-login #autoLoginSplash { display: block; }
+        html.auto-login #loginForm, html.auto-login #loginError { display: none !important; }
         .login-card {
             width: min(420px, 100%); background: #ffffff; border-radius: 28px;
             box-shadow: 0 40px 80px rgba(0,0,0,0.5); overflow: hidden;
@@ -1355,6 +1362,7 @@
                     <img src="assets/img/logo-mark.svg" alt="minilite" class="login-logo mx-auto mb-4">
                     <h1 id="loginBrand" class="text-3xl login-brand mb-2">minilite</h1>
                 </div>
+                <div id="autoLoginSplash"><div class="al-spin"></div>جاري تسجيل الدخول...</div>
                 <div class="login-error" id="loginError"></div>
                 <form id="loginForm" class="space-y-6 relative" autocomplete="on" onsubmit="loginUser();return false;">
                     <div>
@@ -6676,6 +6684,7 @@
             applyLoginSuccess(profile);
         } catch (e) {
             localStorage.removeItem('refresh_token');
+            document.documentElement.classList.remove('auto-login');
         }
     }
 
@@ -6739,6 +6748,7 @@
     }
 
     async function applyLoginSuccess(user) {
+        document.documentElement.classList.remove('auto-login');
         document.getElementById('loginOverlay').classList.add('hidden');
         document.getElementById('loginBtn').disabled = false;
         document.getElementById('loginBtn').innerHTML = LOGIN_BTN_HTML;
@@ -7218,8 +7228,9 @@
                 document.getElementById('loginRemember').checked = true;
             }
             const rt = localStorage.getItem('refresh_token');
-            if (rt) tryAutoLogin(rt);
+            if (rt) { tryAutoLogin(rt); return false; }
         }
+        document.documentElement.classList.remove('auto-login');
         return false;
     }
     // ======================== DAILY FILTER ========================

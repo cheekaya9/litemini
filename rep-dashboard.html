@@ -9,13 +9,12 @@
     <meta http-equiv="expires" content="0">
     <link rel="icon" type="image/svg+xml" href="assets/img/logo-mark.svg">
     <title>لوحة المندوب | نظام الشحن</title>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>tailwind.config={darkMode:'class'}</script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media=\'all\'">
+    <link rel="stylesheet" href="vendor/tailwind-halk.css?v=1">
     <script>(function(){try{var s=localStorage.getItem('shipment-theme');var d=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('light-forced',s==='light'||(!s&&!d));}catch(e){}})();</script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.all.min.js"></script>
+    <link rel="stylesheet" href="vendor/fa-all.min.css">
+    <script src="vendor/supabase-2.45.4.js"></script>
+    <script src="vendor/sweetalert2.min.js"></script>
     <link rel="stylesheet" href="assets/css/style.css?v=3963DF0D8A">
     <style>
         * { font-family: 'Cairo', 'Tajawal', sans-serif; box-sizing: border-box; }
