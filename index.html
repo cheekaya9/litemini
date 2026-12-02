@@ -3763,8 +3763,10 @@ body[data-bs-theme="dark"] .data-table th.col-std.col-filtered{animation-name:co
         var names = repAccountNames.filter(function(n) {
             return !q || n.toLowerCase().indexOf(q) !== -1;
         });
-        var html = '<button type="button" class="bulk-rep-opt add-rep" data-action="add-rep">' +
-            '<span class="rep-ico"><i class="fas fa-plus"></i></span><span>إضافة مندوب</span></button>';
+        var html = (currentUser && currentUser.role === 'admin')
+            ? '<button type="button" class="bulk-rep-opt add-rep" data-action="add-rep">' +
+              '<span class="rep-ico"><i class="fas fa-plus"></i></span><span>إضافة مندوب</span></button>'
+            : '';
         if (names.length) {
             names.forEach(function(n) {
                 html += '<button type="button" class="bulk-rep-opt" data-name="' + escapeHtml(n) + '">' +
@@ -7297,11 +7299,13 @@ body[data-bs-theme="dark"] .data-table th.col-std.col-filtered{animation-name:co
     async function loadRepAccountNames() {
         _repAccountsFetchedAt = Date.now();
         try {
-            var res = await fetch(SUPABASE_BASE + '/rest/v1/profiles?select=username,role,approved&role=eq.rep&order=username', { headers: SUPABASE_HEADERS });
+            // دالة آمنة في قاعدة البيانات تُرجع أسماء المناديب المفعّلين فقط (تعمل للمدير والمستخدم)
+            var res = await fetch(SUPABASE_BASE + '/rest/v1/rpc/rep_names', { method: 'POST', headers: SUPABASE_HEADERS, body: '{}' });
             if (!res.ok) return;
             var users = await res.json();
+            if (!Array.isArray(users)) return;
             repAccountNames = Array.from(new Set((users || [])
-                .filter(function(u) { return u && u.role === 'rep' && u.username && u.approved !== false; })
+                .filter(function(u) { return u && u.username; })
                 .map(function(u) { return normalize(u.username); })
                 .filter(function(n) { return !!n; }))).sort(function(a, b) { return a.localeCompare(b, 'ar'); });
             populateBulkRepsMenu();

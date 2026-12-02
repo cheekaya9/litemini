@@ -94,3 +94,14 @@ create table if not exists public.rep_devices (
 create index if not exists rep_devices_rep_idx on public.rep_devices (rep_id) where not revoked;
 alter table public.rep_devices enable row level security;
 revoke all on public.rep_devices from anon, authenticated;
+
+-- أسماء المناديب المفعّلين فقط (للمدير والمستخدم) لاقتراحات «تعيين لمندوب»؛ لا تكشف أي بيانات أخرى
+create or replace function public.rep_names() returns table(username text)
+language sql stable security definer set search_path = public as $$
+  select p.username from profiles p
+  where p.role = 'rep' and p.approved is not false and p.username is not null
+    and my_role() in ('admin','user')
+  order by p.username
+$$;
+revoke execute on function public.rep_names() from public, anon;
+grant execute on function public.rep_names() to authenticated;
