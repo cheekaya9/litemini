@@ -2039,8 +2039,36 @@
     const toggleBtn = document.getElementById('toggleActionsBtn');
     if (toggleBtn) toggleBtn.innerHTML = '<i class="fas ' + (actionsHidden ? 'fa-eye' : 'fa-eye-slash') + '"></i>';
 
+    /* وضع المدير: قائمة اليوميات (مع عدّاد النشطة/المؤرشفة) وقائمة المناديب تُقرأ مباشرة من قاعدة البيانات */
+    async function adminFetchLists() {
+        if (!adminViewMode || adminDailiesList.length) return;
+        try {
+            const map = {}; const reps = new Set();
+            for (let from = 0; from < 200000; from += 1000) {
+                const r = await supabaseClient.from(CONFIG.TABLES.SHIPMENTS).select('اليومية,ارشيف,المندوب').range(from, from + 999);
+                if (r.error) throw r.error;
+                const rows = r.data || [];
+                rows.forEach(x => {
+                    const d = String(x['اليومية'] || '').trim(); if (!d) return;
+                    const m = map[d] || (map[d] = { name: d, count: 0, activeCount: 0, archivedCount: 0 });
+                    m.count++; if (isArchivedShipment(x)) m.archivedCount++; else m.activeCount++;
+                    const rp = String(x['المندوب'] || '').trim(); if (rp) reps.add(rp);
+                });
+                if (rows.length < 1000) break;
+            }
+            adminDailiesList = Object.values(map);
+            try { sessionStorage.setItem('adminViewDailiesList', JSON.stringify(adminDailiesList)); } catch (e) {}
+            try {
+                const pr = await supabaseClient.from(CONFIG.TABLES.USERS).select('username').eq('role', 'rep');
+                (pr.data || []).forEach(u => { if (u.username) reps.add(u.username); });
+            } catch (e) {}
+            adminRepList = Array.from(new Set(adminRepList.concat(Array.from(reps)))).filter(Boolean).sort();
+            try { sessionStorage.setItem('adminViewRepList', JSON.stringify(adminRepList)); } catch (e) {}
+        } catch (err) { console.error('admin lists', err); }
+    }
+
     initAdminRepChip();
-    loadShipments();
+    adminFetchLists().then(loadShipments);
 </script>
 <script src="assets/js/app-update.js?v=1"></script>
 </body>
