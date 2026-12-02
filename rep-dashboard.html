@@ -428,7 +428,7 @@ body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#
   <button type="button" class="adm-tab" data-t="map"><i class="fas fa-map-location-dot"></i>الخريطة</button>
 </nav>
 
-<script src="assets/js/shipment-config.js?v=LO2"></script>
+<script src="assets/js/shipment-config.js?v=LO3"></script>
 <script src="assets/js/native-bridge.js"></script>
 <script>
     const BUILD = '7';
@@ -2265,6 +2265,7 @@ body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#
 
     initAdminRepChip();
     adminFetchLists().then(loadShipments);
+    if (!adminViewMode && currentUser && currentUser.role === 'rep') halkStartTracking();
 </script>
 <script src="assets/js/app-update.js?v=1"></script>
     <script src="assets/js/address-directions.js"></script>

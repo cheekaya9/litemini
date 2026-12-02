@@ -99,9 +99,43 @@ function getSharedSupabaseClient() {
 function getStoredUser() { try { return JSON.parse(localStorage.getItem('user') || 'null'); } catch (e) { return null; } }
 function saveUserSession(user) { if (user) localStorage.setItem('user', JSON.stringify(user)); }
 var _loggingOut = false;
+/* تتبع المندوب في الخلفية (تطبيق الأندرويد فقط): تسجيل الجهاز لدى الدالة rep-track ثم تسليم التوكن للتطبيق */
+function halkTrackUrl() { return CONFIG.SUPABASE_URL + '/functions/v1/rep-track'; }
+async function halkStartTracking() {
+    try {
+        if (!window.AndroidBridge || !AndroidBridge.startTracking) return;
+        if (AndroidBridge.isTracking && AndroidBridge.isTracking()) return; // يعمل فعلًا
+        var c = getSharedSupabaseClient();
+        var sess = (await c.auth.getSession()).data.session;
+        if (!sess || !sess.access_token) return;
+        var r = await fetch(halkTrackUrl(), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + sess.access_token, 'apikey': CONFIG.SUPABASE_KEY },
+            body: JSON.stringify({ action: 'register' })
+        });
+        if (!r.ok) return;
+        var j = await r.json();
+        if (j && j.token) AndroidBridge.startTracking(halkTrackUrl(), j.token);
+    } catch (e) {}
+}
+function halkStopTracking() {
+    try {
+        if (!window.AndroidBridge || !AndroidBridge.stopTracking) return;
+        var tok = '';
+        try { var st = JSON.parse(localStorage.getItem(CONFIG.AUTH_STORAGE_KEY) || '{}'); tok = st.access_token || ''; } catch (e) {}
+        AndroidBridge.stopTracking();
+        if (tok) fetch(halkTrackUrl(), {
+            method: 'POST', keepalive: true,
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok, 'apikey': CONFIG.SUPABASE_KEY },
+            body: JSON.stringify({ action: 'revoke' })
+        }).catch(function () {});
+    } catch (e) {}
+}
+
 function clearStoredUserSession() {
     if (_loggingOut) return; // منع التنقّل المزدوج (النداء المباشر + حدث SIGNED_OUT) الذي يُبطئ/يُجمّد الصفحة
     _loggingOut = true;
+    halkStopTracking();
     try { if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.HalkNative) Capacitor.Plugins.HalkNative.clearUser(); } catch (e) {}
     try { if (_sharedSupabaseClient) _sharedSupabaseClient.auth.signOut({ scope: 'local' }).catch(function () {}); } catch (e) {}
     localStorage.removeItem('user');

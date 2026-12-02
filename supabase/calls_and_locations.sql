@@ -80,3 +80,17 @@ language sql security definer set search_path = public as $$
 $$;
 revoke execute on function public.cleanup_rep_locations() from public, anon, authenticated;
 select cron.schedule('cleanup-rep-locations', '15 3 * * *', 'select public.cleanup_rep_locations()');
+
+-- ===== تتبع المناديب في الخلفية (تطبيق الأندرويد) =====
+-- كل جهاز مندوب له توكن عشوائي (يُحفظ SHA-256 فقط). الدالة rep-track هي الوحيدة التي تقرأ/تكتب هذا الجدول.
+create table if not exists public.rep_devices (
+  id uuid primary key default gen_random_uuid(),
+  rep_id uuid not null,
+  token_hash text not null unique,
+  created_at timestamptz not null default now(),
+  last_seen timestamptz,
+  revoked boolean not null default false
+);
+create index if not exists rep_devices_rep_idx on public.rep_devices (rep_id) where not revoked;
+alter table public.rep_devices enable row level security;
+revoke all on public.rep_devices from anon, authenticated;

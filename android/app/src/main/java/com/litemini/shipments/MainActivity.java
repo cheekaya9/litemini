@@ -326,9 +326,75 @@ public class MainActivity extends Activity {
         public void refreshApp() {
             runOnUiThread(new Runnable() { public void run() { MainActivity.this.refreshApp(true); } });
         }
+        /** يبدأ تتبع الموقع في الخلفية (للمندوب فقط): الرابط = دالة rep-track والتوكن الخاص بالجهاز */
+        @JavascriptInterface
+        public void startTracking(final String url, final String token) {
+            if (url == null || token == null || token.length() < 32 || !url.startsWith("https://")) return;
+            runOnUiThread(new Runnable() { public void run() { MainActivity.this.beginTracking(url, token); } });
+        }
+        @JavascriptInterface
+        public void stopTracking() {
+            runOnUiThread(new Runnable() { public void run() { pendingUrl = null; pendingToken = null; TrackingService.stop(MainActivity.this); } });
+        }
+        @JavascriptInterface
+        public boolean isTracking() {
+            return getSharedPreferences(TrackingService.PREFS, MODE_PRIVATE).getString(TrackingService.K_TOKEN, "").length() >= 32;
+        }
         @JavascriptInterface
         public void saveFile(final String name, final String mime, final String base64) {
             runOnUiThread(new Runnable() { public void run() { storeFile(name, mime, base64); } });
+        }
+    }
+
+    private String pendingUrl, pendingToken;
+
+    private boolean has(String perm) {
+        return Build.VERSION.SDK_INT < 23 || checkSelfPermission(perm) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** يشغّل خدمة التتبع إن كان إذن الموقع ممنوحًا، وإلا يطلبه ثم يكمل تلقائيًا */
+    private void beginTracking(String url, String token) {
+        pendingUrl = url; pendingToken = token;
+        if (!has("android.permission.ACCESS_FINE_LOCATION")) {
+            if (Build.VERSION.SDK_INT >= 23) requestPermissions(new String[]{"android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION"}, 77);
+            return;
+        }
+        try { TrackingService.start(this, url, token); } catch (Throwable t) { return; }
+        pendingUrl = null; pendingToken = null;
+        askBackgroundAndBattery();
+    }
+
+    /** «السماح طوال الوقت» (أندرويد 10+) واستثناء التطبيق من توفير البطارية: يُطلبان مرة واحدة فقط */
+    private void askBackgroundAndBattery() {
+        if (Build.VERSION.SDK_INT >= 29 && !has("android.permission.ACCESS_BACKGROUND_LOCATION")
+                && !prefs.getBoolean("bgAsked", false)) {
+            prefs.edit().putBoolean("bgAsked", true).apply();
+            requestPermissions(new String[]{"android.permission.ACCESS_BACKGROUND_LOCATION"}, 78);
+            return;
+        }
+        askBatteryExemption();
+    }
+
+    private void askBatteryExemption() {
+        try {
+            if (Build.VERSION.SDK_INT >= 23 && !prefs.getBoolean("batAsked", false)) {
+                android.os.PowerManager pm = (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);
+                if (!pm.isIgnoringBatteryOptimizations(getPackageName())) {
+                    prefs.edit().putBoolean("batAsked", true).apply();
+                    Intent i = new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName()));
+                    startActivity(i);
+                }
+            }
+        } catch (Throwable ignore) {}
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(code, perms, res);
+        if (code == 77 && pendingUrl != null && has("android.permission.ACCESS_FINE_LOCATION")) {
+            beginTracking(pendingUrl, pendingToken);
+        } else if (code == 78) {
+            askBatteryExemption();
         }
     }
 
