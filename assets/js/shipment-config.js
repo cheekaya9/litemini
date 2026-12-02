@@ -1,4 +1,4 @@
-/* إعدادات صفحات المندوب / المتابعة (منقولة من halkk) — موصولة بقاعدة بيانات وحسابات minilite.
+/* إعدادات صفحات المندوب / المتابعة — موصولة بقاعدة بيانات وحسابات minilite.
    الجلسة تأتي من تسجيل الدخول في index.html (تسليم عبر localStorage.halk_handoff). */
 var CONFIG = {
     SUPABASE_URL: 'https://qvrhiuziememutmafsak.supabase.co',
