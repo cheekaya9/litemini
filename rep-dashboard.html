@@ -369,6 +369,65 @@
     </div>
 </div>
 
+<!-- وضع المدير: شريط تبويبات سفلي (الشحنات / الحسابات / المكالمات / الخريطة) -->
+<style>
+#adminPanes{display:none}
+.adm-pane{display:none;padding:12px 12px 84px;max-width:48rem;margin:0 auto}
+.adm-pane.show{display:block}
+.adm-frame{width:100%;border:0;display:block;height:calc(100vh - 96px);min-height:480px;border-radius:14px;background:transparent}
+#adminTabBar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:60;background:#fff;border-top:1px solid #e2e8f0;padding:6px 6px calc(8px + env(safe-area-inset-bottom));gap:4px}
+body.dark #adminTabBar{background:#0f172a;border-top-color:#1e293b}
+.adm-tab{flex:1;border:0;background:transparent;color:#64748b;font-family:inherit;font-size:11px;font-weight:700;padding:6px 2px;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;white-space:nowrap}
+.adm-tab i{font-size:16px}
+.adm-tab.on{background:#2563eb;color:#fff}
+.adm-title{font-size:1.15rem;font-weight:800;color:#0f172a;margin:0 0 10px}
+body.dark .adm-title{color:#f8fafc}
+.adm-add{width:100%;border:0;border-radius:12px;background:#2563eb;color:#fff;font-family:inherit;font-weight:700;font-size:14px;padding:10px;margin-bottom:10px;cursor:pointer}
+.adm-card{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin-bottom:8px}
+body.dark .adm-card{background:#0f172a;border-color:#1e293b}
+.adm-nm{font-weight:800;font-size:14px;color:#0f172a}body.dark .adm-nm{color:#f8fafc}
+.adm-sub{font-size:11.5px;color:#64748b;margin-top:2px}
+.adm-role{display:inline-block;font-size:10px;font-weight:700;color:#fff;border-radius:999px;padding:1px 8px;margin-inline-start:6px}
+.adm-off{font-size:10px;color:#b45309;background:#fef3c7;border-radius:999px;padding:1px 8px;margin-inline-start:6px}
+.adm-ib{width:36px;height:36px;border-radius:50%;border:1px solid #cbd5e1;background:transparent;color:#334155;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;margin-inline-start:6px}
+body.dark .adm-ib{border-color:#334155;color:#e2e8f0}
+.adm-ib.del{color:#ef4444}
+.adm-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:70;align-items:flex-end;justify-content:center}
+.adm-ov.show{display:flex}
+.adm-sheet{background:#fff;width:100%;max-width:32rem;border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+body.dark .adm-sheet{background:#0f172a;color:#e2e8f0}
+.adm-sheet h3{margin:0;font-size:1rem;font-weight:800}
+.adm-f{margin:8px 0}.adm-f label{display:block;font-size:11.5px;font-weight:700;color:#64748b;margin-bottom:3px}
+.adm-f input[type=text],.adm-f input[type=tel],.adm-f input[type=password],.adm-f select{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:9px;font-family:inherit;font-size:13px;background:#f8fafc;color:#0f172a;box-sizing:border-box}
+body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#334155;color:#f8fafc}
+.adm-chk{display:flex;align-items:center;gap:6px;font-size:12.5px;margin:6px 0}
+</style>
+<div id="adminPanes">
+  <div class="adm-pane" id="admPaneAccounts">
+    <h2 class="adm-title">إدارة الحسابات</h2>
+    <button type="button" class="adm-add" onclick="admShowAccount(null)"><i class="fas fa-plus"></i> إضافة حساب</button>
+    <div id="admAccList"><div class="adm-sub">جاري التحميل...</div></div>
+  </div>
+  <div class="adm-pane" id="admPaneCalls"><iframe id="admFrameCalls" class="adm-frame" title="مكالمات العملاء"></iframe></div>
+  <div class="adm-pane" id="admPaneMap"><iframe id="admFrameMap" class="adm-frame" title="خريطة المندوبين"></iframe></div>
+</div>
+<div class="adm-ov" id="admOv"><div class="adm-sheet">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h3 id="admModalTitle">إضافة حساب</h3><button type="button" class="adm-ib" onclick="admCloseAccount()" title="إغلاق"><i class="fas fa-times"></i></button></div>
+  <div class="adm-f"><label>الاسم</label><input type="text" id="admUsername" autocomplete="off"></div>
+  <div class="adm-f"><label>رقم الهاتف</label><input type="tel" id="admPhone" autocomplete="off"></div>
+  <div class="adm-f"><label id="admPassLabel">كلمة المرور</label><input type="password" id="admPassword" autocomplete="new-password"></div>
+  <div class="adm-f"><label>الدور</label><select id="admRole" onchange="admRoleChanged()"><option value="user">موظف</option><option value="rep">مندوب</option><option value="follower">متابع</option></select></div>
+  <label class="adm-chk"><input type="checkbox" id="admApproved" checked> الحساب مفعّل</label>
+  <div id="admPerms"><label class="adm-chk"><input type="checkbox" id="admCanAdd"> إضافة</label><label class="adm-chk"><input type="checkbox" id="admCanEdit"> تعديل</label><label class="adm-chk"><input type="checkbox" id="admCanDelete"> حذف</label></div>
+  <button type="button" class="adm-add" id="admSaveBtn" style="margin:10px 0 0" onclick="admSaveAccount()">حفظ</button>
+</div></div>
+<nav id="adminTabBar">
+  <button type="button" class="adm-tab on" data-t="ship"><i class="fas fa-truck"></i>الشحنات</button>
+  <button type="button" class="adm-tab" data-t="acc"><i class="fas fa-users-cog"></i>الحسابات</button>
+  <button type="button" class="adm-tab" data-t="calls"><i class="fas fa-phone-volume"></i>المكالمات</button>
+  <button type="button" class="adm-tab" data-t="map"><i class="fas fa-map-location-dot"></i>الخريطة</button>
+</nav>
+
 <script src="assets/js/shipment-config.js?v=LO2"></script>
 <script src="assets/js/native-bridge.js"></script>
 <script>
@@ -2066,6 +2125,143 @@
             try { sessionStorage.setItem('adminViewRepList', JSON.stringify(adminRepList)); } catch (e) {}
         } catch (err) { console.error('admin lists', err); }
     }
+
+    /* ===== وضع المدير: التبويبات السفلية + إدارة الحسابات ===== */
+    (function adminTabs() {
+        if (!adminViewMode) return;
+        var ROLE_NAMES = { admin: 'مدير', user: 'موظف', rep: 'مندوب', follower: 'متابع' };
+        var ROLE_COLORS = { admin: '#dc2626', user: '#059669', rep: '#1d4ed8', follower: '#7c3aed' };
+        var loaded = { calls: false, map: false };
+        var editId = null;
+        function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+        // الصفحتان المضمّنتان (مكالمات/خريطة) تأخذان رمز الدخول المؤقت من هذه الصفحة فقط (لا نسخ لرمز التجديد)
+        window.zoneBridge = {
+            session: async function() {
+                try { var r = await supabaseClient.auth.getSession(); var s = r.data && r.data.session; return s ? { access_token: s.access_token, uid: s.user.id } : null; } catch (e) { return null; }
+            },
+            theme: function() { return document.body.classList.contains('dark') ? 'dark' : 'light'; }
+        };
+        function pushTheme() {
+            ['admFrameCalls', 'admFrameMap'].forEach(function(id) {
+                try { var w = document.getElementById(id).contentWindow; if (w && typeof w.setZoneTheme === 'function') w.setZoneTheme(window.zoneBridge.theme()); } catch (e) {}
+            });
+        }
+        new MutationObserver(pushTheme).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
+        document.getElementById('adminTabBar').style.display = 'flex';
+        document.body.style.paddingBottom = '72px';
+        var tabs = document.querySelectorAll('#adminTabBar .adm-tab');
+        tabs.forEach(function(b) { b.addEventListener('click', function() { show(b.getAttribute('data-t')); }); });
+
+        function show(t) {
+            tabs.forEach(function(b) { b.classList.toggle('on', b.getAttribute('data-t') === t); });
+            document.getElementById('app').style.display = t === 'ship' ? '' : 'none';
+            document.getElementById('adminPanes').style.display = t === 'ship' ? 'none' : 'block';
+            [['acc', 'admPaneAccounts'], ['calls', 'admPaneCalls'], ['map', 'admPaneMap']].forEach(function(p) {
+                document.getElementById(p[1]).classList.toggle('show', p[0] === t);
+            });
+            if (t === 'acc') loadAccounts();
+            if ((t === 'calls' || t === 'map') && !loaded[t]) {
+                loaded[t] = true;
+                document.getElementById(t === 'calls' ? 'admFrameCalls' : 'admFrameMap').src = (t === 'calls' ? 'calls.html' : 'live-map.html') + '?embed=1&v=1';
+            }
+            window.scrollTo(0, 0);
+        }
+
+        async function loadAccounts() {
+            var box = document.getElementById('admAccList');
+            box.innerHTML = '<div class="adm-sub">جاري التحميل...</div>';
+            try {
+                var r = await supabaseClient.from(CONFIG.TABLES.USERS).select('*').order('created_at');
+                if (r.error) throw r.error;
+                var order = { admin: 0, user: 1, rep: 2, follower: 3 };
+                var list = (r.data || []).slice().sort(function(a, b) { return (order[a.role] == null ? 9 : order[a.role]) - (order[b.role] == null ? 9 : order[b.role]); });
+                window._admUsers = list;
+                if (!list.length) { box.innerHTML = '<div class="adm-sub">لا توجد حسابات بعد</div>'; return; }
+                box.innerHTML = list.map(function(u) {
+                    var isAdm = u.role === 'admin';
+                    return '<div class="adm-card"><div><div class="adm-nm">' + esc(u.username) +
+                        '<span class="adm-role" style="background:' + (ROLE_COLORS[u.role] || '#64748b') + '">' + esc(ROLE_NAMES[u.role] || u.role) + '</span>' +
+                        (u.approved ? '' : '<span class="adm-off">غير مفعّل</span>') + '</div><div class="adm-sub">' + esc(u.phone || '') + '</div></div>' +
+                        (isAdm ? '' : '<div><button type="button" class="adm-ib" title="تعديل" data-a="edit" data-id="' + esc(u.id) + '"><i class="fas fa-edit"></i></button>' +
+                        '<button type="button" class="adm-ib del" title="حذف" data-a="del" data-id="' + esc(u.id) + '"><i class="fas fa-trash"></i></button></div>') + '</div>';
+                }).join('');
+            } catch (err) {
+                box.innerHTML = '<div class="adm-sub" style="color:#ef4444">تعذر تحميل الحسابات: ' + esc(err.message || err) + '</div>';
+            }
+        }
+        document.getElementById('admAccList').addEventListener('click', function(e) {
+            var b = e.target.closest('button[data-a]'); if (!b) return;
+            var id = b.getAttribute('data-id');
+            if (b.getAttribute('data-a') === 'edit') {
+                var u = (window._admUsers || []).filter(function(x) { return x.id === id; })[0];
+                if (u) window.admShowAccount(u);
+            } else delAccount(id);
+        });
+
+        window.admRoleChanged = function() { document.getElementById('admPerms').style.display = document.getElementById('admRole').value === 'user' ? '' : 'none'; };
+        window.admShowAccount = function(u) {
+            editId = u ? u.id : null;
+            document.getElementById('admModalTitle').textContent = u ? 'تعديل الحساب' : 'إضافة حساب';
+            document.getElementById('admUsername').value = u ? (u.username || '') : '';
+            document.getElementById('admPhone').value = u ? (u.phone || '') : '';
+            document.getElementById('admPassword').value = '';
+            document.getElementById('admPassLabel').textContent = u ? 'كلمة المرور (اتركها فارغة إن لم ترد التغيير)' : 'كلمة المرور';
+            document.getElementById('admRole').value = u ? (u.role || 'user') : 'rep';
+            document.getElementById('admApproved').checked = u ? !!u.approved : true;
+            document.getElementById('admCanAdd').checked = u ? !!u.can_add : false;
+            document.getElementById('admCanEdit').checked = u ? !!u.can_edit : false;
+            document.getElementById('admCanDelete').checked = u ? !!u.can_delete : false;
+            window.admRoleChanged();
+            document.getElementById('admOv').classList.add('show');
+        };
+        window.admCloseAccount = function() { document.getElementById('admOv').classList.remove('show'); editId = null; };
+        document.getElementById('admOv').addEventListener('click', function(e) { if (e.target === this) window.admCloseAccount(); });
+
+        async function callAdmin(body) {
+            var r = await supabaseClient.functions.invoke('admin-users', { body: body });
+            if (r.error) {
+                var msg = r.error.message || 'تعذر تنفيذ العملية';
+                try { if (r.error.context && r.error.context.json) { var j = await r.error.context.json(); if (j && j.error) msg = j.error; } } catch (e) {}
+                throw new Error(msg);
+            }
+            return r.data;
+        }
+        window.admSaveAccount = async function() {
+            var username = document.getElementById('admUsername').value.trim();
+            var phone = document.getElementById('admPhone').value.trim().replace(/\s+/g, '');
+            var password = document.getElementById('admPassword').value;
+            var role = document.getElementById('admRole').value;
+            if (!username) return Swal.fire({ icon: 'warning', title: 'تنبيه', text: 'الرجاء إدخال الاسم' });
+            if (!/^[0-9+]{6,20}$/.test(phone)) return Swal.fire({ icon: 'warning', title: 'تنبيه', text: 'رقم الهاتف يجب أن يحتوي على أرقام فقط' });
+            if (!editId && !password) return Swal.fire({ icon: 'warning', title: 'تنبيه', text: 'الرجاء إدخال كلمة المرور' });
+            if (password && password.length < 8) return Swal.fire({ icon: 'warning', title: 'تنبيه', text: 'كلمة المرور يجب ألا تقل عن 8 أحرف' });
+            var btn = document.getElementById('admSaveBtn'); btn.disabled = true;
+            var wasEdit = !!editId;
+            try {
+                var body = { action: wasEdit ? 'update' : 'create', id: editId, username: username, phone: phone, role: role,
+                    approved: document.getElementById('admApproved').checked,
+                    can_add: role === 'user' && document.getElementById('admCanAdd').checked,
+                    can_edit: role === 'user' && document.getElementById('admCanEdit').checked,
+                    can_delete: role === 'user' && document.getElementById('admCanDelete').checked };
+                if (password) body.password = password;
+                await callAdmin(body);
+                window.admCloseAccount();
+                loadAccounts();
+                Swal.fire({ icon: 'success', title: wasEdit ? 'تم تحديث الحساب' : 'تم إضافة الحساب', toast: true, position: 'top-end', showConfirmButton: false, timer: 1800 });
+            } catch (err) { Swal.fire({ icon: 'error', title: 'خطأ', text: err.message }); }
+            btn.disabled = false;
+        };
+        function delAccount(id) {
+            Swal.fire({ title: 'حذف الحساب', text: 'هل أنت متأكد من حذف هذا الحساب؟', icon: 'question', showCancelButton: true, confirmButtonText: 'حذف', cancelButtonText: 'إلغاء', confirmButtonColor: '#ef4444' })
+                .then(async function(res) {
+                    if (!res.isConfirmed) return;
+                    try { await callAdmin({ action: 'delete', id: id }); loadAccounts(); Swal.fire({ icon: 'success', title: 'تم حذف الحساب', toast: true, position: 'top-end', showConfirmButton: false, timer: 1800 }); }
+                    catch (err) { Swal.fire({ icon: 'error', title: 'خطأ', text: err.message }); }
+                });
+        }
+    })();
 
     initAdminRepChip();
     adminFetchLists().then(loadShipments);
