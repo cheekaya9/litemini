@@ -1,0 +1,2047 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://iodyohssotttmbrapgbk.supabase.co https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self';">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="expires" content="0">
+    <link rel="icon" type="image/svg+xml" href="assets/img/logo-mark.svg">
+    <title>لوحة المندوب | نظام الشحن</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config={darkMode:'class'}</script>
+    <script>(function(){try{var s=localStorage.getItem('shipment-theme');var d=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('light-forced',s==='light'||(!s&&!d));}catch(e){}})();</script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.all.min.js"></script>
+    <link rel="stylesheet" href="assets/css/style.css?v=3963DF0D8A">
+    <style>
+        * { font-family: 'Cairo', 'Tajawal', sans-serif; box-sizing: border-box; }
+        body { background: #f6f8fc; min-height: 100vh; padding-bottom: 80px; font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+        body.dark { background: #020617; }
+        .stat-card { border-radius: 14px; padding: 10px 8px; background: white; box-shadow: 0 2px 10px rgba(0,0,0,0.04); border: 1px solid rgba(148,163,184,0.15); transition: box-shadow 0.3s, transform 0.3s; }
+        .dark .stat-card { background: #0f172a; border-color: rgba(148,163,184,0.08); box-shadow: 0 2px 12px rgba(0,0,0,0.15); }
+        .stat-card .num { font-size: 1.2rem; font-weight: 800; line-height: 1.2; }
+        .stat-card .label { font-size: 0.7rem; font-weight: 600; color: #64748b; letter-spacing: 0.02em; }
+        .dark .stat-card .label { color: #94a3b8; }
+        .dark [id$="Breakdown"] { color: rgba(148,163,184,0.5) !important; }
+        .quick-status-card.active { border-color: #22c55e; background: rgba(34, 197, 94,.08); box-shadow: 0 0 0 1px rgba(34, 197, 94,.3); }
+        .dark .quick-status-card.active { background: rgba(34, 197, 94,.12); border-color: #818cf8; }
+        .progress-bar-custom { height: 10px; border-radius: 10px; background: #e2e8f0; overflow: hidden; }
+        .dark .progress-bar-custom { background: #1e293b; }
+        .progress-bar-custom .fill { height: 100%; border-radius: 10px; background: linear-gradient(135deg, #16a34a, #0ea5e9); transition: width 0.6s ease; }
+        .action-btns { display: flex; flex-direction: column; gap: 5px; margin-top: 10px; }
+        .action-btns .row { display: flex; gap: 6px; }
+        .action-btns .row .action-btn { flex: 1; }
+        .action-btn { min-width: 0; padding: 10px 6px; border-radius: 12px; border: 1px solid rgba(148,163,184,0.15); font-size: 0.8rem; font-weight: 700; text-align: center; cursor: pointer; background: white; color: #475569; letter-spacing: 0.01em; }
+        .dark .action-btn { background: #1e293b; color: #94a3b8; border-color: rgba(148,163,184,0.1); }
+        .action-btn.done { color: #059669; background: #ecfdf5; border-color: #a7f3d0; }
+        .dark .action-btn.done { background: rgba(5,150,105,0.12); border-color: rgba(5,150,105,0.25); }
+        .action-btn.price { color: #7c3aed; background: #f5f3ff; border-color: #ddd6fe; }
+        .dark .action-btn.price { background: rgba(124,58,237,0.12); border-color: rgba(124,58,237,0.25); }
+        .action-btn.ship { color: #0284c7; }
+        .action-btn.postpone { color: #d97706; background: #fffbeb; border-color: #fde68a; }
+        .dark .action-btn.postpone { background: rgba(217,119,6,0.12); border-color: rgba(217,119,6,0.25); }
+        .action-btn.reject { color: #dc2626; background: #fef2f2; border-color: #fecaca; }
+        .dark .action-btn.reject { background: rgba(220,38,38,0.12); border-color: rgba(220,38,38,0.25); }
+        .action-btn.call { color: #0891b2; background: #ecfeff; border-color: #a5f3fc; }
+        .dark .action-btn.call { background: rgba(8,145,178,0.12); border-color: rgba(8,145,178,0.25); }
+        .action-btn.whatsapp { color: #25d366; background: #ecfdf5; border-color: #a7f3d0; }
+        .dark .action-btn.whatsapp { background: rgba(37,211,102,0.12); border-color: rgba(37,211,102,0.25); }
+        .action-btn { position: relative; }
+        .action-btns.hidden-actions { display:none !important; }
+        .greeting-text { color:#000;margin:0;font-weight:800; } .dark .greeting-text { color:#fff; }
+        /* وضع المدير: بدون كلمة الترحيب + خط أصغر على الموبايل */
+        .admin-compact .greet-word { display:none; }
+        @media (max-width: 640px) { #repTitle.admin-compact { font-size:1rem; line-height:1.4; } #repRole.admin-compact { font-size:.72rem; } }
+        .shipment-eye-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0.75rem; border-radius: 0.75rem; border: 1px solid #e2e8f0; background: #ffffff; color: #64748b; cursor: pointer; line-height: 1; transition: background 0.25s, color 0.25s, border-color 0.25s, box-shadow 0.25s; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+        .dark .shipment-eye-btn { background: #1e293b; border-color: #334155; color: #94a3b8; box-shadow: 0 2px 12px rgba(0,0,0,0.2); }
+        .shipment-eye-btn:hover { color: #22c55e; border-color: #bbf7d0; }
+        .dark .shipment-eye-btn:hover { color: #818cf8; border-color: #166534; }
+        .badge-num { position: absolute; top: -6px; right: -6px; background: #ef4444; color: #fff; font-size: 0.6rem; width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; line-height: 1; }
+        .phone-row { margin-top: 6px; display: flex; gap: 6px; justify-content: flex-end; }
+        .phone-icon-wrap { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: #e8f5e9; color: #059669; cursor: pointer; transition: all 0.2s; font-size: 0.8rem; }
+        .dark .phone-icon-wrap { background: rgba(5,150,105,0.15); color: #34d399; }
+        .phone-icon-wrap:hover { transform: scale(1.1); box-shadow: 0 4px 12px rgba(5,150,105,0.25); }
+        .wa-icon-wrap { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: #e8f5e9; color: #25d366; cursor: pointer; transition: all 0.2s; font-size: 0.9rem; }
+        .dark .wa-icon-wrap { background: rgba(37,211,102,0.12); color: #34d399; }
+        .wa-icon-wrap:hover { transform: scale(1.1); box-shadow: 0 4px 12px rgba(37,211,102,0.25); }
+        .phone-badge { position: absolute; top: -4px; right: -4px; background: #ef4444; color: white; font-size: 0.55rem; font-weight: 800; width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+        .dark .filter-row select { background: #0f172a; color: #f8fafc; border-color: rgba(148,163,184,0.15); }
+        .dark #searchInput { background: #0f172a !important; color: #f8fafc !important; border-color: #334155 !important; }
+        .dark #searchInput::placeholder { color: #64748b !important; }
+        .dark .swal2-popup { background: #0f172a !important; color: #f8fafc !important; }
+        .dark .swal2-title { color: #f8fafc !important; }
+        .shipment-row { background: white; border-radius: 16px; padding: 16px 18px; border: 1.5px solid #e2e8f0; margin-bottom: 10px; line-height: 1.5; }
+        .dark .shipment-row { background: #0f172a; border-color: #1e293b; }
+        .shipment-row.border-green { border-color: #10b981; }
+        .dark .shipment-row.border-green { border-color: #34d399; }
+        .shipment-row.border-yellow { border-color: #eab308; }
+        .dark .shipment-row.border-yellow { border-color: #facc15; }
+        .shipment-row.border-orange { border-color: #f97316; }
+        .dark .shipment-row.border-orange { border-color: #fb923c; }
+        .shipment-row.border-red { border-color: #ef4444; }
+        .dark .shipment-row.border-red { border-color: #f87171; }
+        .shipment-row .main { font-size: 0.95rem; font-weight: 700; }
+        .shipment-row .sub { font-size: 0.8rem; font-weight: 500; color: #64748b; }
+        .dark .shipment-row .sub { color: #94a3b8; }
+        .shipment-rep-label { display: inline-block; vertical-align: middle; line-height: 1; font-size: 0.75rem; font-weight: 600; color: #64748b; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .dark .shipment-rep-label { color: #94a3b8; }
+        .shipment-row .field-label { font-size: 10px; font-weight: 400; color: #94a3b8; margin-left: 2px; }
+        .dark .shipment-row .field-label { color: #64748b; }
+        .shipment-row .customer-name { font-size: 14px; font-weight: 700; color: #16a34a; }
+        .dark .shipment-row .customer-name { font-size: 14px; font-weight: 700; color: #818cf8; }
+        .shipment-row .detail-address { font-size: 12px; font-weight: 500; color: #0f766e; }
+        .dark .shipment-row .detail-address { font-size: 12px; font-weight: 500; color: #5eead4; }
+        .shipment-amount { font-size: 16px; font-weight: 700; color: #047857; }
+        .dark .shipment-amount { font-size: 16px; font-weight: 700; color: #34d399; }
+        .archived-row { opacity: 0.5; }
+        .dark .archived-row { opacity: 0.4; }
+        .swal-dark .swal2-title { color: #f8fafc !important; }
+
+        .value-product { font-size: 14px; font-weight: 700; }
+        .value-sender { font-size: 12px; font-weight: 500; }
+        .value-notes { font-size: 11px; font-weight: 500; }
+        .value-amount { font-size: 16px; font-weight: 700; }
+        .status-badge { font-size: 14px; font-weight: 700; }
+        .swal-dark .swal2-html-container { color: #cbd5e1 !important; }
+        .swal-dark .swal2-validation-message { background: #1e293b; color: #f8fafc; }
+        .empty-state { text-align: center; padding: 48px 24px; color: #94a3b8; line-height: 1.7; }
+        .dark .empty-state { color: #64748b; }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: #22c55e; border-radius: 10px; }
+        .icon-btn { width: 2.5rem; height: 2.5rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: white; border: 1px solid rgba(148,163,184,0.15); color: #64748b; transition: background 0.25s, color 0.25s, transform 0.25s; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+        .dark .icon-btn { background: #1e293b; border-color: rgba(148,163,184,0.12); color: #94a3b8; box-shadow: 0 2px 12px rgba(0,0,0,0.2); }
+        .icon-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(34, 197, 94,0.15); }
+        .dark .icon-btn:hover { background: #334155; color: #e2e8f0; border-color: rgba(34, 197, 94,0.25); }
+        .icon-btn.logout:hover { color: #f43f5e; }
+        .dark .icon-btn.logout:hover { color: #fb7185; background: #1e293b; }
+        .fav-btn { background: none; border: none; cursor: pointer; padding: 0; transition: all 0.2s; color: #94a3b8; line-height: 1; vertical-align: middle; font-size: 1.4rem; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; }
+        .fav-btn:hover { background: rgba(148,163,184,0.1); }
+        .dark .fav-btn:hover { background: rgba(148,163,184,0.15); }
+        .fav-btn.active { color: #ef4444; }
+        .shipment-actions-bar { display: inline-flex; align-items: center; gap: 4px; }
+        .shipment-dots-btn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; color: #94a3b8; font-size: 1.05rem; transition: background 0.2s, color 0.2s; }
+        .shipment-dots-btn:hover { background: rgba(148,163,184,0.1); color: #64748b; }
+        .dark .shipment-dots-btn { color: #64748b; }
+        .dark .shipment-dots-btn:hover { background: rgba(148,163,184,0.15); color: #94a3b8; }
+        @keyframes blink-wa { 0%,100% { opacity:1; box-shadow:0 0 0 0 rgba(37,211,102,0.5); } 50% { opacity:0.6; box-shadow:0 0 12px 4px rgba(37,211,102,0.3); } }
+        .followup-btn { background: none; border: 1px solid #25d366; border-radius: 50%; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; color: #25d366; font-size: 0.7rem; animation: blink-wa 1.5s ease-in-out infinite; transition: all 0.2s; vertical-align: middle; margin-left: 4px; }
+        .followup-btn:hover { animation: none; background: #25d366; color: white; transform: scale(1.15); }
+        .followup-sent-card { display: inline-flex; align-items: center; gap: 4px; background: #d1fae5; color: #065f46; font-size: 0.65rem; font-weight: 700; padding: 2px 8px; border-radius: 20px; cursor: pointer; border: none; transition: all 0.2s; vertical-align: middle; margin-left: 4px; }
+        .dark .followup-sent-card { background: rgba(5,150,105,0.15); color: #34d399; }
+        .followup-sent-card:hover { transform: scale(1.05); }
+        .notif-btn { position: relative; }
+        .notif-badge { position: absolute; top: -2px; right: -2px; background: #ef4444; color: white; font-size: 0.5rem; font-weight: 800; min-width: 16px; height: 16px; border-radius: 8px; display: flex; align-items: center; justify-content: center; padding: 0 3px; }
+        .notif-panel { position: absolute; top: 100%; left: 0; width: 300px; max-height: 360px; overflow-y: auto; background: white; border-radius: 16px; box-shadow: 0 12px 40px rgba(0,0,0,0.15); border: 1px solid rgba(148,163,184,0.15); z-index: 100; display: none; }
+        .dark .notif-panel { background: #0f172a; border-color: rgba(148,163,184,0.1); }
+        .notif-panel.show { display: block; }
+        .notif-item { padding: 12px 14px; border-bottom: 1px solid rgba(148,163,184,0.1); font-size: 0.8rem; line-height: 1.5; }
+        .notif-item:last-child { border-bottom: none; }
+        .notif-item .notif-title { font-weight: 700; color: #0f172a; }
+        .dark .notif-item .notif-title { color: #f8fafc; }
+        .notif-item .notif-desc { color: #64748b; font-size: 0.7rem; line-height: 1.4; }
+        .dark .notif-item .notif-desc { color: #94a3b8; }
+        .notif-empty { text-align: center; padding: 24px; color: #94a3b8; font-size: 0.8rem; }
+        .menu-panel { position: absolute; top: 100%; left: 0; width: 200px; background: white; border-radius: 16px; box-shadow: 0 12px 40px rgba(0,0,0,0.15); border: 1px solid rgba(148,163,184,0.15); z-index: 100; display: none; overflow: hidden; }
+        .dark .menu-panel { background: #0f172a; border-color: rgba(148,163,184,0.1); }
+        .menu-panel.show { display: block; }
+        .menu-item { padding: 14px 16px; font-size: 0.85rem; font-weight: 700; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; gap: 10px; color: #0f172a; border-bottom: 1px solid rgba(148,163,184,0.08); }
+        .dark .menu-item { color: #f8fafc; border-color: rgba(148,163,184,0.06); }
+        .menu-item:hover { background: rgba(34, 197, 94,0.06); }
+        .dark .menu-item:hover { background: rgba(34, 197, 94,0.1); }
+        .menu-item.logout-item { color: #dc2626; border-bottom: none; }
+        .dark .menu-item.logout-item { color: #fb7185; }
+        .menu-item.logout-item:hover { background: rgba(220,38,38,0.06); }
+        .dark .menu-item.logout-item:hover { background: rgba(220,38,38,0.1); }
+        .menu-divider { height: 1px; background: rgba(148,163,184,0.1); margin: 0; }
+        .shipment-menu-panel { right: 0; left: auto; width: 175px; }
+        .menu-item.danger-item { color: #dc2626; border-bottom: none; }
+        .dark .menu-item.danger-item { color: #fb7185; }
+        .menu-item.danger-item:hover { background: rgba(220,38,38,0.06); }
+        .dark .menu-item.danger-item:hover { background: rgba(220,38,38,0.1); }
+
+        .filter-chip { padding: 9px 6px; border-radius: 12px; border: 1px solid rgba(148,163,184,0.15); font-size: 0.75rem; font-weight: 700; cursor: pointer; background: white; color: #475569; text-align: center; transition: background 0.2s, color 0.2s, transform 0.2s; }
+        .dark .filter-chip { background: #1e293b; color: #94a3b8; border-color: rgba(148,163,184,0.1); }
+        .filter-chip:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .filter-chip.active { background: #16a34a; color: white; border-color: #16a34a; }
+        .dark .filter-chip.active { background: #22c55e; color: white; border-color: #22c55e; }
+        /* === Popup option reusable colors (light mode: soft pastel, dark: unchanged) === */
+        .popup-opt-ivy { border-color: #bbf7d0; background: #eef2ff; color: #4338ca; }
+        .popup-opt-ivy.active { border-color: #818cf8; background: #e0e7ff; color: #166534; }
+        .dark .popup-opt-ivy { border-color: rgba(34, 197, 94,0.3); background: rgba(34, 197, 94,0.1); color: #a5b4fc; }
+        .dark .popup-opt-ivy.active { border-color: #22c55e; background: rgba(34, 197, 94,0.2); color: #bbf7d0; }
+        .popup-opt-herb { border-color: #a7f3d0; background: #ecfdf5; color: #065f46; }
+        .popup-opt-herb.active { border-color: #34d399; background: #d1fae5; color: #047857; }
+        .dark .popup-opt-herb { border-color: rgba(5,150,105,0.3); background: rgba(5,150,105,0.1); color: #6ee7b7; }
+        .dark .popup-opt-herb.active { border-color: #059669; background: rgba(5,150,105,0.2); color: #a7f3d0; }
+        .popup-opt-sun { border-color: #fde68a; background: #fffbeb; color: #92400e; }
+        .popup-opt-sun.active { border-color: #fbbf24; background: #fef3c7; color: #b45309; }
+        .dark .popup-opt-sun { border-color: rgba(217,119,6,0.3); background: rgba(217,119,6,0.1); color: #fcd34d; }
+        .dark .popup-opt-sun.active { border-color: #d97706; background: rgba(217,119,6,0.2); color: #fbbf24; }
+        .popup-opt-air { border-color: #bae6fd; background: #f0f9ff; color: #075985; }
+        .popup-opt-air.active { border-color: #38bdf8; background: #e0f2fe; color: #0369a1; }
+        .dark .popup-opt-air { border-color: rgba(14,165,233,0.3); background: rgba(14,165,233,0.1); color: #7dd3fc; }
+        .dark .popup-opt-air.active { border-color: #0ea5e9; background: rgba(14,165,233,0.2); color: #bae6fd; }
+        .popup-opt-lavender { border-color: #ddd6fe; background: #f5f3ff; color: #5b21b6; }
+        .popup-opt-lavender.active { border-color: #a78bfa; background: #ede9fe; color: #4c1d95; }
+        .dark .popup-opt-lavender { border-color: rgba(124,58,237,0.3); background: rgba(124,58,237,0.1); color: #c4b5fd; }
+        .dark .popup-opt-lavender.active { border-color: #7c3aed; background: rgba(124,58,237,0.2); color: #ddd6fe; }
+        .popup-opt-blush { border-color: #fecaca; background: #fff1f2; color: #9f1239; }
+        .popup-opt-blush.active { border-color: #f43f5e; background: #ffe4e6; color: #be123c; }
+        .dark .popup-opt-blush { border-color: rgba(244,63,94,0.3); background: rgba(244,63,94,0.1); color: #fda4af; }
+        .dark .popup-opt-blush.active { border-color: #f43f5e; background: rgba(244,63,94,0.2); color: #fecaca; }
+        .popup-opt-peach { border-color: #bbf7d0; background: #fff7ed; color: #166534; }
+        .popup-opt-peach.active { border-color: #fb923c; background: #ffedd5; color: #16a34a; }
+        .dark .popup-opt-peach { border-color: rgba(251,146,60,0.3); background: rgba(251,146,60,0.1); color: #fdba74; }
+        .dark .popup-opt-peach.active { border-color: #f97316; background: rgba(251,146,60,0.2); color: #bbf7d0; }
+        .popup-opt-petal { border-color: #fbcfe8; background: #fdf2f8; color: #831843; }
+        .popup-opt-petal.active { border-color: #f472b6; background: #fce7f3; color: #a21caf; }
+        .dark .popup-opt-petal { border-color: rgba(244,114,182,0.3); background: rgba(244,114,182,0.1); color: #f9a8d4; }
+        .dark .popup-opt-petal.active { border-color: #f472b6; background: rgba(244,114,182,0.2); color: #fbcfe8; }
+        .popup-opt-mist { border-color: #cbd5e1; background: #f8fafc; color: #334155; }
+        .popup-opt-mist.active { border-color: #94a3b8; background: #f1f5f9; color: #1e293b; }
+        .dark .popup-opt-mist { border-color: rgba(148,163,184,0.3); background: rgba(148,163,184,0.08); color: #94a3b8; }
+        .dark .popup-opt-mist.active { border-color: #64748b; background: rgba(148,163,184,0.15); color: #cbd5e1; }
+        .popup-opt-gold { border-color: #fef08a; background: #fefce8; color: #854d0e; }
+        .popup-opt-gold.active { border-color: #facc15; background: #fef9c3; color: #a16207; }
+        .dark .popup-opt-gold { border-color: rgba(250,204,21,0.3); background: rgba(250,204,21,0.1); color: #fde047; }
+        .dark .popup-opt-gold.active { border-color: #eab308; background: rgba(250,204,21,0.2); color: #fef08a; }
+        [class*="popup-opt-"]:hover:not(.active) { filter: brightness(0.96); }
+        .dark [class*="popup-opt-"]:hover:not(.active) { filter: brightness(1.15); }
+        .swal2-show,.swal2-hide{animation:none!important}.swal2-popup{transition:none!important}body.no-transitions, body.no-transitions * { transition: none !important; }
+        @media (max-width: 420px) {
+            .stat-card { padding: 8px 6px; }
+            .stat-card .num { font-size: 1.05rem; }
+            .filter-row select { font-size: 0.7rem; padding: 5px 6px; }
+            .shipment-row { padding: 14px 14px; }
+            .shipment-row .main { font-size: 0.9rem; }
+            .shipment-row .field-label { font-size: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="max-w-3xl mx-auto px-3 py-4" id="app">
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-4">
+        <div>
+            <h1 class="greeting-text text-xl font-extrabold" id="repTitle"><span class="greet-word">مرحباً، </span><span id="repName">...</span></h1>
+            <p class="text-sm font-medium text-slate-400" id="repRole">مندوب</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <div style="position:relative">
+                <button onclick="toggleNotifications()" class="icon-btn notif-btn" title="الإشعارات">
+                    <i class="fas fa-bell"></i>
+                    <span class="notif-badge" id="notifBadge" style="display:none">0</span>
+                </button>
+                <div class="notif-panel" id="notifPanel">
+                    <div class="notif-empty" id="notifEmpty">لا توجد إشعارات</div>
+                    <div id="notifList"></div>
+                </div>
+            </div>
+            <button onclick="toggleTheme()" class="icon-btn" title="الوضع الليلي">
+                <i id="themeIcon" class="fas fa-moon"></i>
+            </button>
+            <button onclick="exitAdminView()" id="adminBackIconBtn" class="icon-btn" title="العودة للوحة المدير" style="display:none"><i class="fas fa-building-user"></i></button>
+            <button onclick="openAdminShipmentAdd()" id="adminAddShipmentBtn" class="icon-btn" title="إضافة شحنة" style="display:none"><i class="fas fa-plus"></i></button>
+            <div style="position:relative">
+                <button onclick="toggleMenu()" class="icon-btn" title="القائمة">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="menu-panel" id="menuPanel">
+                    <div class="menu-item" onclick="toggleMenu();showEditAccount()">
+                        <i class="fas fa-user-edit"></i> تعديل الحساب
+                    </div>
+                    <div class="menu-divider"></div>
+                    <div class="menu-item logout-item" id="logoutMenuItem" onclick="toggleMenu();logout()">
+                        <i class="fas fa-sign-out-alt"></i> تسجيل الخروج
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-4 gap-2 mb-4" id="statsRow">
+        <div class="stat-card text-center">
+            <div class="num text-indigo-600 dark:text-indigo-400" id="statTotal">0</div>
+            <div class="label">المدفوع</div>
+        </div>
+        <div class="stat-card text-center">
+            <div class="num text-emerald-600 dark:text-emerald-400" id="statCommission">0</div>
+            <div class="label">العمولة</div>
+            <div class="text-xs font-medium opacity-70 mt-1" id="statTotalCount"></div>
+        </div>
+        <div class="stat-card text-center">
+            <div class="num text-amber-600 dark:text-amber-400" id="statDelivery">0</div>
+            <div class="label">التوريد</div>
+            <div id="statDeliveryBreakdown" class="text-[0.6rem] font-medium opacity-70 mt-1 leading-tight"></div>
+        </div>
+        <div class="stat-card text-center">
+            <div class="num text-rose-600 dark:text-rose-400" id="statShipments">0</div>
+            <div class="label">الشحنات</div>
+        </div>
+    </div>
+
+    <!-- Quick Status Cards -->
+    <div class="grid grid-cols-4 gap-2 mb-4" id="quickStatusRow">
+        <div class="stat-card text-center quick-status-card" data-status="قيد التوصيل" onclick="clickStatusStat('قيد التوصيل')" style="cursor:pointer;">
+            <div class="num text-amber-500" id="statQuickPending">0</div>
+            <div class="label">قيد التوصيل</div>
+        </div>
+        <div class="stat-card text-center quick-status-card" data-status="مفضلة" onclick="clickStatusStat('مفضلة')" style="cursor:pointer;">
+            <div class="num text-pink-500" id="statQuickFavorite">0</div>
+            <div class="label">المفضلة</div>
+        </div>
+        <div class="stat-card text-center quick-status-card" data-status="بحاجة لمتابعة" onclick="clickStatusStat('بحاجة لمتابعة')" style="cursor:pointer;">
+            <div class="num text-cyan-500" id="statQuickFollowup">0</div>
+            <div class="label">بحاجة لمتابعة</div>
+        </div>
+        <div class="stat-card text-center quick-status-card" data-status="مؤجل" onclick="clickStatusStat('مؤجل')" style="cursor:pointer;">
+            <div class="num text-orange-500" id="statQuickPostponed">0</div>
+            <div class="label">مؤجل</div>
+        </div>
+    </div>
+
+    <!-- Done/Edit/Ship/Cancel Cards -->
+    <div class="grid grid-cols-4 gap-2 mb-4" id="doneStatusRow">
+        <div class="stat-card text-center quick-status-card" data-status="تم" onclick="clickStatusStat('تم')" style="cursor:pointer;">
+            <div class="num text-emerald-500" id="statQuickDone">0</div>
+            <div class="label">تم</div>
+            <div id="statDeliveredBreakdown" class="text-[0.6rem] font-medium mt-1 leading-tight" style="color:#64748b;">&nbsp;</div>
+        </div>
+        <div class="stat-card text-center quick-status-card" data-status="تعديل سعر" onclick="clickStatusStat('تعديل سعر')" style="cursor:pointer;">
+            <div class="num text-purple-500" id="statQuickPriceEdit">0</div>
+            <div class="label">تعديل سعر</div>
+            <div id="statPriceEditBreakdown" class="text-[0.6rem] font-medium mt-1 leading-tight" style="color:#64748b;">&nbsp;</div>
+        </div>
+        <div class="stat-card text-center quick-status-card" data-status="شحن" onclick="clickStatusStat('شحن')" style="cursor:pointer;">
+            <div class="num text-indigo-500" id="statQuickShipped">0</div>
+            <div class="label">شحن</div>
+            <div id="statShippedBreakdown" class="text-[0.6rem] font-medium mt-1 leading-tight" style="color:#64748b;">&nbsp;</div>
+        </div>
+        <div class="stat-card text-center quick-status-card" data-status="الغاء" onclick="clickStatusStat('الغاء')" style="cursor:pointer;">
+            <div class="num text-red-500" id="statQuickCancelled">0</div>
+            <div class="label">الغاء</div>
+        </div>
+    </div>
+
+    <!-- Progress Bar -->
+    <div class="glass p-3 mb-3">
+        <div class="flex items-center justify-between mb-1">
+                    <span class="text-sm font-bold text-slate-600 dark:text-slate-300">نسبة الإنجاز</span>
+                    <span class="text-sm font-extrabold text-indigo-600 dark:text-indigo-400" id="progressPercent">0%</span>
+        </div>
+        <div class="progress-bar-custom">
+            <div class="fill" id="progressFill" style="width:0%"></div>
+        </div>
+        <div class="flex justify-between mt-1.5 text-xs font-semibold text-slate-400">
+            <span>تم <span id="progressDelivered">0</span></span>
+            <span>متبقي <span id="progressRemaining">0</span></span>
+        </div>
+    </div>
+
+    <!-- Search + Filters (Sticky) -->
+    <div class="sticky top-0 z-20 pt-2 pb-1" style="background:inherit;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)">
+        <div class="flex gap-1.5 items-center mb-1.5">
+            <input type="text" id="searchInput" class="flex-1 p-3 rounded-xl border dark:border-slate-600 bg-white/90 text-base text-slate-800 dark:text-gray-100 placeholder-slate-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 transition-all" placeholder="🔍 بحث بكود الشحنة / العميل / الهاتف / هاتف بديل" oninput="onFilterChange()">
+            <button id="toggleActionsBtn" class="shipment-eye-btn" onclick="toggleRepActions()" title="إخفاء/إظهار الأزرار"><i class="fas fa-eye-slash"></i></button>
+        </div>
+        <div class="filter-row grid grid-cols-4 gap-2">
+            <select id="filterDaily" style="display:none" onchange="onFilterChange()"><option value="">اليومية</option></select>
+            <select id="filterZone" style="display:none" onchange="onFilterChange()"><option value="">الزون</option></select>
+            <select id="filterSender" style="display:none" onchange="onFilterChange()"><option value="">الراسل</option></select>
+            <button class="filter-chip" id="chipArchive" data-placeholder-active="📁 نشطة" data-placeholder-archived="📁 مؤرشفة" onclick="toggleRepArchiveFilter()">📁 نشطة</button>
+            <button class="filter-chip" id="chipDaily" data-placeholder="📅 اليومية" onclick="openFilterChip('daily')">📅 اليومية</button>
+            <button class="filter-chip" id="chipZone" data-placeholder="📍 الزون" onclick="openFilterChip('zone')">📍 الزون</button>
+            <button class="filter-chip" id="chipSender" data-placeholder="🏢 الراسل" onclick="openFilterChip('sender')">🏢 الراسل</button>
+            <select id="filterRep" style="display:none" onchange="onFilterChange()"><option value="">المندوب</option></select>
+            <button class="filter-chip" id="chipRep" data-placeholder="👤 المندوب" onclick="openFilterChip('rep')" style="display:none">👤 المندوب</button>
+        </div>
+    </div>
+
+    <!-- Shipments List -->
+    <div id="shipmentsContainer">
+        <div class="empty-state"><i class="fas fa-box-open text-4xl mb-3 opacity-50"></i><p class="font-bold">اختر اليومية لعرض الشحنات</p></div>
+    </div>
+</div>
+
+<script src="assets/js/shipment-config.js?v=LO2"></script>
+<script src="assets/js/native-bridge.js"></script>
+<script>
+    const BUILD = '7';
+    try {
+        const _buildUrl = new URL(window.location.href);
+        if (_buildUrl.searchParams.get('_t') !== BUILD) {
+            _buildUrl.searchParams.set('_t', BUILD);
+            localStorage.setItem('rep-version', BUILD);
+            window.location.href = _buildUrl.toString();
+        }
+    } catch (e) { try { localStorage.setItem('rep-version', BUILD); } catch (e2) {} }
+    const supabaseClient = getSharedSupabaseClient();
+    let actionsHidden = false;
+    function toggleRepActions() {
+        actionsHidden = !actionsHidden;
+        repStoreSet('rep-actions-hidden', actionsHidden ? 'true' : 'false');
+        document.querySelectorAll('.action-btns').forEach(el => el.classList.toggle('hidden-actions', actionsHidden));
+        const btn = document.getElementById('toggleActionsBtn');
+        if (btn) btn.innerHTML = '<i class="fas ' + (actionsHidden ? 'fa-eye' : 'fa-eye-slash') + '"></i>';
+    }
+    let currentUser = JSON.parse(localStorage.getItem('user'));
+
+    /* ===== وضع «عرض كمدير» (تصفح المدير لشحنات مندوب معيّن) =====
+       يُفعّل عبر rep-dashboard.html?adminMode=1&repName=<اسم المندوب> من لوحة الإدارة.
+       - لا يغيّر دور المستخدم ولا يمنح صلاحية إضافية في قاعدة البيانات (نفس صلاحيات المدير).
+       - يعزل مفاتيح الحالة تحت adminView:<اليومية>:<key> فلا يمس مفاتيح المندوب الحقيقية،
+         ومع ذلك تبقى حالة كل مندوب محفوظة داخل نفس الجلسة عند التبديل بينهم.
+       - يُمسح تلقائياً بإغلاق التاب (sessionStorage) أو بزر العودة في القائمة. */
+    const _repParams = new URLSearchParams(window.location.search);
+    const _isAdminUser = !!(currentUser && currentUser.role === 'admin');
+    if (_isAdminUser && _repParams.get('adminMode') === '1') {
+        try {
+            sessionStorage.setItem('adminViewMode', '1');
+            if (_repParams.get('repName')) sessionStorage.setItem('adminViewRepName', _repParams.get('repName'));
+        } catch (e) {}
+    }
+    const adminViewMode = _isAdminUser && (_repParams.get('adminMode') === '1' || sessionStorage.getItem('adminViewMode') === '1');
+    const adminViewRepName = adminViewMode ? (_repParams.get('repName') || sessionStorage.getItem('adminViewRepName') || '') : '';
+    /* وضع «اليومية أولًا»: اليومية هي بوابة التحميل في وضع المدير (تُختار أولاً ثم تُحمَّل كل شحناتها بكل المناديب). */
+    if (adminViewMode) {
+        try {
+            document.getElementById('filterDaily').value = sessionStorage.getItem('adminViewDaily') || '';
+        } catch (e) {}
+    }
+    function repKey(name) { return adminViewMode ? ('adminView:' + (document.getElementById('filterDaily').value || '__none__') + ':' + name) : name; }
+    function repStoreGet(name) { try { return localStorage.getItem(repKey(name)); } catch (e) { return null; } }
+    function repStoreSet(name, val) { try { localStorage.setItem(repKey(name), val); } catch (e) {} }
+    function repStoreRemove(name) { try { localStorage.removeItem(repKey(name)); } catch (e) {} }
+    function exitAdminView() {
+        try { sessionStorage.removeItem('adminViewMode'); sessionStorage.removeItem('adminViewRepName'); } catch (e) {}
+        // داخل تطبيق الأندرويد: زر الرجوع يعني تسجيل الخروج (وإلا أعادنا index.html مباشرة إلى هذه الصفحة)
+        if (window.AndroidBridge) { clearStoredUserSession(); return; }
+        window.location.href = 'index.html';
+    }
+    window.exitAdminView = exitAdminView;
+    if (window.AndroidBridge) { var _bk = document.getElementById('adminBackIconBtn'); if (_bk) _bk.title = 'تسجيل الخروج'; }
+
+    actionsHidden = repStoreGet('rep-actions-hidden') === 'true';
+    let allShipments = [];
+    let filteredShipments = [];
+    let currentStatusFilter = '';
+    let repArchiveFilter = repStoreGet('repArchiveFilter') || 'نشطة';
+    let adminArchiveGateChosen = true;
+
+    /* قفل المندوب: الشحنة (تم / تعديل سعر / شحن) لا يغيّر المندوب حالتها ولا بياناتها. المدير (adminViewMode) مستثنى. */
+    const REP_LOCKED_STATUSES = ['تم', 'تعديل سعر', 'شحن'];
+    function isRepLockedShipment(s) {
+        return !adminViewMode && REP_LOCKED_STATUSES.includes(String((s && s['الحالة']) || '').trim());
+    }
+
+    function isArchivedShipment(s) {
+        const v = s && s['ارشيف'];
+        if (typeof v === 'boolean') return v;
+        if (v == null) return false;
+        const t = String(v).trim().toLowerCase();
+        return t === 'true' || t === '1' || t === 't' || t === 'yes' || t === 'y' || t === 'نعم';
+    }
+
+    function enNum(s) {
+        return String(s).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+    }
+
+    let notifications = [];
+    let notifSnapshot = {};
+    let filterData = { daily: [], status: [], zone: [], sender: [] };
+    let filterCounts = { daily: {}, status: {}, zone: {}, sender: {} };
+
+    function saveSnapshot() {
+        const snap = {};
+        allShipments.forEach(s => { snap[s.id] = s['الحالة'] || ''; });
+        notifSnapshot = snap;
+        repStoreSet('repNotifSnapshot', JSON.stringify(snap));
+    }
+
+    function loadSnapshot() {
+        try { notifSnapshot = JSON.parse(repStoreGet('repNotifSnapshot')) || {}; } catch (e) { notifSnapshot = {}; }
+    }
+
+    function getFavorites() {
+        try { return JSON.parse(repStoreGet('repFavorites')) || {}; } catch (e) { return {}; }
+    }
+    function saveFavorites(fav) { repStoreSet('repFavorites', JSON.stringify(fav)); }
+    function isFavorite(id) { return !!getFavorites()[id]; }
+    function toggleFavorite(id) {
+        const fav = getFavorites();
+        if (fav[id]) { delete fav[id]; } else { fav[id] = Date.now(); }
+        saveFavorites(fav);
+        applyFilters();
+    }
+    function removeFavorite(id) {
+        const fav = getFavorites();
+        if (fav[id]) { delete fav[id]; saveFavorites(fav); }
+    }
+
+    function getFollowupsSent() {
+        try { return JSON.parse(repStoreGet('repFollowupsSent')) || {}; } catch (e) { return {}; }
+    }
+    function saveFollowupsSent(obj) { repStoreSet('repFollowupsSent', JSON.stringify(obj)); }
+    function markFollowupSent(id) { const o = getFollowupsSent(); o[id] = true; saveFollowupsSent(o); }
+
+    function getFollowupsDismissed() {
+        try { return JSON.parse(repStoreGet('repFollowupsDismissed')) || {}; } catch (e) { return {}; }
+    }
+    function saveFollowupsDismissed(obj) { repStoreSet('repFollowupsDismissed', JSON.stringify(obj)); }
+    function markFollowupDismissed(id) { const o = getFollowupsDismissed(); o[id] = true; saveFollowupsDismissed(o); }
+
+    function checkNotifications(isInitial) {
+        if (!allShipments.length) return;
+        const oldIds = new Set(Object.keys(notifSnapshot));
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+        allShipments.forEach(s => {
+            const id = String(s.id);
+            const oldStatus = notifSnapshot[id] || '';
+            const newStatus = s['الحالة'] || '';
+            if (oldStatus && oldStatus !== newStatus) {
+                const customer = s['اسم العميل'] || s['كود الشحنة'] || id;
+                notifications.unshift({ title: `تحديث حالة: ${customer}`, desc: `${oldStatus} ← ${newStatus} • ${timeStr}`, time: timeStr });
+            } else if (!isInitial && !oldStatus && newStatus) {
+                const customer = s['اسم العميل'] || s['كود الشحنة'] || id;
+                notifications.unshift({ title: `شحنة جديدة: ${customer}`, desc: `الحالة: ${newStatus} • ${timeStr}`, time: timeStr });
+            }
+        });
+        if (notifications.length > 50) notifications = notifications.slice(0, 50);
+        saveSnapshot();
+        renderNotifications();
+    }
+
+    function renderNotifications() {
+        const badge = document.getElementById('notifBadge');
+        const list = document.getElementById('notifList');
+        const empty = document.getElementById('notifEmpty');
+        if (notifications.length) {
+            badge.style.display = 'flex';
+            badge.textContent = notifications.length > 99 ? '99+' : notifications.length;
+            empty.style.display = 'none';
+            list.innerHTML = notifications.map(n => `<div class="notif-item"><div class="notif-title">${n.title}</div><div class="notif-desc">${n.desc}</div></div>`).join('');
+        } else {
+            badge.style.display = 'none';
+            empty.style.display = 'block';
+            list.innerHTML = '';
+        }
+    }
+
+    let notifOpen = false;
+    function toggleNotifications() {
+        notifOpen = !notifOpen;
+        document.getElementById('notifPanel').classList.toggle('show', notifOpen);
+    }
+    document.addEventListener('click', (e) => {
+        if (notifOpen && !e.target.closest('#notifPanel') && !e.target.closest('.notif-btn')) {
+            notifOpen = false;
+            document.getElementById('notifPanel').classList.remove('show');
+        }
+    });
+
+    if (!currentUser || (!['rep', 'مندوب فرعي'].includes(currentUser.role) && !(currentUser.role === 'admin' && adminViewMode))) {
+        window.location.href = 'index.html';
+    }
+    const repDisplayName = adminViewMode ? adminViewRepName : (currentUser.full_name || currentUser.username || '');
+    if (adminViewMode) {
+        const _adminDailyHere = document.getElementById('filterDaily').value;
+        document.getElementById('repName').textContent = _adminDailyHere ? ('عرض يومية: ' + _adminDailyHere) : 'اختر يومية';
+        const _repRoleEl = document.getElementById('repRole');
+        if (_repRoleEl) { _repRoleEl.textContent = 'وضع المدير — تصفح اليوميات'; _repRoleEl.classList.add('admin-compact'); }
+        const _repTitleEl = document.getElementById('repTitle');
+        if (_repTitleEl) _repTitleEl.classList.add('admin-compact');
+    } else {
+        document.getElementById('repName').textContent = repDisplayName;
+    }
+
+    if (localStorage.getItem('shipment-theme') === 'dark' || (!localStorage.getItem('shipment-theme') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.body.classList.add('dark');
+        document.getElementById('themeIcon').className = 'fas fa-sun';
+    }
+
+    function toggleTheme() {
+        document.body.classList.add('no-transitions');
+        const isDark = document.body.classList.toggle('dark');
+        document.getElementById('themeIcon').className = isDark ? 'fas fa-sun' : 'fas fa-moon';
+        localStorage.setItem('shipment-theme', isDark ? 'dark' : 'light');
+        document.documentElement.classList.toggle('light-forced', !isDark);
+        requestAnimationFrame(() => document.body.classList.remove('no-transitions'));
+    }
+
+    function logout() {
+        clearStoredUserSession('index.html');
+    }
+
+    let menuOpen = false;
+    function toggleMenu() {
+        menuOpen = !menuOpen;
+        document.getElementById('menuPanel').classList.toggle('show', menuOpen);
+    }
+    document.addEventListener('click', (e) => {
+        if (menuOpen && !e.target.closest('#menuPanel') && !e.target.closest('.fa-bars') && !e.target.closest('[onclick*="toggleMenu"]')) {
+            menuOpen = false;
+            document.getElementById('menuPanel').classList.remove('show');
+        }
+    });
+
+    function showEditAccount() {
+        const user = currentUser;
+        const isDark = document.body.classList.contains('dark');
+        Swal.fire({
+            title: 'تعديل الحساب',
+            background: isDark ? '#0f172a' : '#fff',
+            color: isDark ? '#f8fafc' : '#0f172a',
+            html: `
+                <div class="text-right">
+                    <label class="text-sm font-bold ${isDark ? 'text-slate-300' : 'text-slate-600'}">الاسم</label>
+                    <input type="text" id="editName" readonly class="w-full p-2.5 rounded-xl border ${isDark ? 'border-slate-600 bg-slate-800 text-white' : 'border-slate-300 bg-white'} text-sm mt-1 mb-3 focus:outline-none focus:ring-2 focus:ring-indigo-400 opacity-75" value="${user.full_name || user.username || ''}">
+                    <label class="text-sm font-bold ${isDark ? 'text-slate-300' : 'text-slate-600'}">رقم الهاتف</label>
+                    <input type="text" id="editPhone" readonly class="w-full p-2.5 rounded-xl border ${isDark ? 'border-slate-600 bg-slate-800 text-white' : 'border-slate-300 bg-white'} text-sm mt-1 mb-3 focus:outline-none focus:ring-2 focus:ring-indigo-400" value="${user.phone || ''}">
+                    <label class="text-sm font-bold ${isDark ? 'text-slate-300' : 'text-slate-600'}">كلمة المرور الجديدة (اترك فارغاً إذا لا تريد التغيير)</label>
+                    <input type="password" id="editPass" class="w-full p-2.5 rounded-xl border ${isDark ? 'border-slate-600 bg-slate-800 text-white' : 'border-slate-300 bg-white'} text-sm mt-1 focus:outline-none focus:ring-2 focus:ring-indigo-400" placeholder="أدخل كلمة المرور الجديدة">
+                </div>
+            `,
+            showCancelButton: true,
+            confirmButtonText: 'حفظ',
+            cancelButtonText: 'الغاء',
+            confirmButtonColor: '#22c55e',
+            customClass: {
+                popup: isDark ? 'swal-dark' : '',
+                title: isDark ? 'swal-title-dark' : ''
+            },
+            preConfirm: () => {
+                const name = document.getElementById('editName').value.trim();
+                const phone = document.getElementById('editPhone').value.trim();
+                const pass = document.getElementById('editPass').value;
+                if (!name) { Swal.showValidationMessage('يرجى إدخال الاسم'); return false; }
+                if (!phone) { Swal.showValidationMessage('يرجى إدخال رقم الهاتف'); return false; }
+                return { name, phone, pass };
+            }
+        }).then(async (result) => {
+            if (!result.isConfirmed) return;
+            const { name, phone, pass } = result.value;
+            try {
+                await halkChangePassword(pass);
+                document.getElementById('repName').textContent = name;
+                Swal.fire({ icon: 'success', title: 'تم تحديث الحساب', toast: true, position: 'top-end', showConfirmButton: false, timer: 1500 });
+            } catch (err) {
+                Swal.fire('خطأ', err.message, 'error');
+            }
+        });
+    }
+
+    async function loadShipments() {
+        const localDaily = document.getElementById('filterDaily').value;
+        if (adminViewMode && !localDaily) {
+            allShipments = [];
+            loadSnapshot();
+            populateFilters();
+            restoreFilters();
+            document.getElementById('filterDaily').value = '';
+            filteredShipments = [];
+            resetStats();
+            refreshAdminGateChrome();
+            document.getElementById('shipmentsContainer').innerHTML = '<div class="empty-state"><i class="fas fa-calendar-day text-4xl mb-3 opacity-50"></i><p class="font-bold">اختر يومية من الفلتر أعلاه لعرض شحناتها</p></div>';
+            return;
+        }
+        try {
+            let query = supabaseClient
+                .from(CONFIG.TABLES.SHIPMENTS)
+                .select('*');
+            query = adminViewMode
+                ? query.eq('اليومية', localDaily)
+                : query.eq('المندوب', repDisplayName);
+            const { data, error } = await query.order('كود الشحنة', { ascending: false });
+
+            if (error) throw error;
+            allShipments = data || [];
+            loadSnapshot();
+            checkNotifications(true);
+            populateFilters();
+            restoreFilters();
+            if (adminViewMode) {
+                try {
+                    document.getElementById('filterDaily').value = sessionStorage.getItem('adminViewDaily') || '';
+                } catch (e) {}
+            }
+            document.querySelectorAll('.quick-status-card').forEach(c => c.classList.toggle('active', c.dataset.status === currentStatusFilter));
+            if (document.getElementById('filterDaily').value) {
+                applyFilters();
+                restoreScroll();
+            }
+        } catch (err) {
+            console.error(err);
+            Swal.fire('خطأ', 'فشل تحميل الشحنات', 'error');
+        }
+    }
+
+    /* ===== ترتيب زمني لقيم "اليومية" النصية =====
+       قيمة "اليومية" في النظام نص عربي بصيغة مثل: الاحد5-7، الاربع1-7، السبت10-12
+       (اسم يوم + يوم-شهر، بدون سنة) كما هو موثّق في housing-dashboard.html
+       (parseDailyStringToSortKey / sortDailyValuesList). قد تظهر أيضاً صيغ أخرى
+       (ISO YYYY-MM-DD، يوم/شهر/سنة، اسم شهر عربي، رقم Excel التسلسلي) كما في
+       admin-dashboard.html (parseDate). الدوال التالية تُنتج مفتاح ترتيب موحّداً
+       لكل صيغة، والترتيب يكون من الأحدث إلى الأقدم. أي قيمة لا تُماثل أي صيغة
+       معروفة تُرتب في نهاية القائمة دون حذفها ودون كراش. */
+    function repDailyToSortKey(str) {
+        let s = String(str || '').trim();
+        if (!s) return { ok: false };
+        // تطبيع الأرقام العربية / الفارسية إلى ASCII
+        s = s
+            .replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); })
+            .replace(/[۰-۹]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d); });
+
+        // رقم تسلسلي Excel (شائع مع البيانات المرفوعة من ملفات Excel)
+        if (/^\d{5,6}$/.test(s)) {
+            var serial = Date.UTC(1899, 11, 30) + parseInt(s, 10) * 86400000;
+            var e = new Date(serial);
+            if (!isNaN(e.getTime()) && e.getUTCFullYear() > 1990 && e.getUTCFullYear() < 2100) {
+                return { ok: true, y: e.getUTCFullYear(), m: e.getUTCMonth() + 1, d: e.getUTCDate() };
+            }
+            return { ok: false };
+        }
+
+        var m;
+        // ISO: YYYY-MM-DD (مع أو بدون وقت)
+        m = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+        if (m) return { ok: true, y: parseInt(m[1], 10), m: parseInt(m[2], 10), d: parseInt(m[3], 10) };
+        // يوم/شهر/سنة
+        m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);
+        if (m) return { ok: true, y: parseInt(m[3], 10), m: parseInt(m[2], 10), d: parseInt(m[1], 10) };
+        // اسم شهر عربي: "15 يناير 2024"
+        m = s.match(/(\d{1,2})\s*([\u0600-\u06FF]+)\s*(\d{4})/);
+        if (m) {
+            var names = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+            var mi = names.indexOf(m[2]);
+            if (mi !== -1) return { ok: true, y: parseInt(m[3], 10), m: mi + 1, d: parseInt(m[1], 10) };
+        }
+        // صيغة اليومية العربية: "الاحد5-7" (يوم-شهر، بدون سنة)
+        m = s.match(/(\d{1,2})-(\d{1,2})/);
+        if (m) {
+            var day = parseInt(m[1], 10), month = parseInt(m[2], 10);
+            if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+                return { ok: true, y: null, m: month, d: day }; // y = null للصيغة بلا سنة
+            }
+            return { ok: false };
+        }
+        return { ok: false };
+    }
+
+    /* صيغة بلا سنة (مثل الاحد5-7): نعتمد العام الحالي لمعاملتها مع أي صيغ تحمل سنة */
+    function repDailyYearBase(k) {
+        var now = new Date();
+        var y = k.y != null ? k.y : now.getFullYear();
+        return y * 10000 + k.m * 100 + k.d;
+    }
+
+    /* "شحنة قديمة": قيمة عمود "التاريخ" أقدم (سابقة) من تاريخ اليوم وقت العرض.
+       يعتمد على نفس منطق repDailyToSortKey (ISO / يوم-شهر-سنة / تسلسلي Excel /
+       اسم شهر عربي / يوم-شهر بلا سنة)، وأي قيمة فارغة أو غير قابلة للتحليل بثقة
+       لا تُعتبر قديمة (تُرجع false). */
+    function repShipmentIsOld(val) {
+        if (val == null || String(val).trim() === '') return false;
+        const k = repDailyToSortKey(val);
+        if (!k.ok) return false;
+        const now = new Date();
+        const today = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
+        return repDailyYearBase(k) < today;
+    }
+
+    /* يرتب قائمة اليوميات من الأحدث إلى الأقدم (غير المعروفة في النهاية) */
+    function repSortDailyValues(list) {
+        var tagged = list.map(function (v) { return { v: v, k: repDailyToSortKey(v) }; });
+        return tagged.sort(function (a, b) {
+            var ka = a.k, kb = b.k;
+            if (ka.ok !== kb.ok) return ka.ok ? -1 : 1;      // المعروفة أولاً
+            if (!ka.ok) return a.v.localeCompare(b.v, 'ar');  // المجهولة في النهاية أبجدياً
+            var av = repDailyYearBase(ka), bv = repDailyYearBase(kb);
+            if (bv !== av) return bv - av;                    // الأحدث أولاً
+            return b.v.localeCompare(a.v, 'ar');              // عند التساوي: أبجدي عكسي
+        }).map(function (x) { return x.v; });
+    }
+
+    let adminRepPresetDone = false;
+    const NO_REP_VALUE = '__NO_REP__';
+    let noRepCount = 0;
+    function populateFilters() {
+        const dailySel = document.getElementById('filterDaily').value;
+        const base = dailySel ? allShipments.filter(s => (s['اليومية'] || '') === dailySel) : allShipments;
+
+        const archivedDailies = new Set(allShipments.filter(s => isArchivedShipment(s)).map(s => s['اليومية'] || '').filter(Boolean));
+        let rawDailies;
+        let dailyCounts = {};
+        if (adminViewMode && adminDailiesList.length && adminArchiveGateChosen) {
+            const gate = repArchiveFilter;
+            const matching = adminDailiesList.filter(d => gate === 'نشطة' ? (d.activeCount || 0) > 0 : (d.archivedCount || 0) > 0);
+            rawDailies = matching.map(d => d.name);
+            matching.forEach(d => { dailyCounts[d.name] = (gate === 'نشطة' ? (d.activeCount || 0) : (d.archivedCount || 0)) || 0; });
+        } else if (adminViewMode) {
+            rawDailies = [];
+        } else {
+            rawDailies = [...new Set(allShipments.map(s => s['اليومية'] || '').filter(Boolean))].filter(d =>
+                (repArchiveFilter === 'نشطة' && !archivedDailies.has(d)) ||
+                (repArchiveFilter === 'مؤرشفة' && archivedDailies.has(d))
+            );
+        }
+        const dailies = repSortDailyValues(rawDailies);
+        if (!adminViewMode) {
+            const rawSet = new Set(rawDailies);
+            allShipments.forEach(s => { const k = s['اليومية'] || ''; if (k && rawSet.has(k)) dailyCounts[k] = (dailyCounts[k] || 0) + 1; });
+        }
+        const statuses = [...new Set(allShipments.map(s => s['الحالة'] || '').filter(Boolean))].sort();
+        const zones = [...new Set(base.map(s => String(s['الزون'] || '').trim()).filter(Boolean))].sort();
+        const senders = [...new Set(base.map(s => String(s['الراسل'] || '').trim()).filter(Boolean))].sort();
+
+        const zoneCounts = {};
+        const senderCounts = {};
+        const repNames = [];
+        const repCounts = {};
+        noRepCount = 0;
+        base.forEach(s => {
+            const zn = String(s['الزون'] || '').trim();
+            if (zn) zoneCounts[zn] = (zoneCounts[zn] || 0) + 1;
+            const sr = String(s['الراسل'] || '').trim();
+            if (sr) senderCounts[sr] = (senderCounts[sr] || 0) + 1;
+            if (adminViewMode) {
+                const rp = String(s['المندوب'] || '').trim();
+                if (rp) {
+                    if (repNames.indexOf(rp) === -1) repNames.push(rp);
+                    repCounts[rp] = (repCounts[rp] || 0) + 1;
+                } else {
+                    noRepCount++;
+                }
+            }
+        });
+
+        setOptions('filterDaily', dailies, dailyCounts);
+        setOptions('filterZone', zones, zoneCounts);
+        setOptions('filterSender', senders, senderCounts);
+        const repCountsForSelect = Object.assign({}, repCounts);
+        if (adminViewMode && noRepCount > 0) {
+            repCountsForSelect[NO_REP_VALUE] = noRepCount;
+            setOptions('filterRep', repNames.concat(NO_REP_VALUE), repCountsForSelect);
+        } else {
+            setOptions('filterRep', repNames, repCountsForSelect);
+        }
+        filterData = { daily: dailies, zone: zones, sender: senders, rep: adminViewMode ? repNames : [] };
+        filterCounts = { daily: dailyCounts, zone: zoneCounts, sender: senderCounts, rep: adminViewMode ? repCounts : {} };
+        if (adminViewMode) {
+            const selRep = document.getElementById('filterRep');
+            if (selRep && !adminRepPresetDone) selRep.value = repDisplayName;
+            adminRepPresetDone = true;
+        }
+        updateChips();
+    }
+    function updateChips() {
+        const chipTypes = adminViewMode ? ['daily','zone','sender','rep'] : ['daily','zone','sender'];
+        chipTypes.forEach(t => {
+            const sel = document.getElementById('filter' + t.charAt(0).toUpperCase() + t.slice(1));
+            const chip = document.getElementById('chip' + t.charAt(0).toUpperCase() + t.slice(1));
+            if (!sel || !chip) return;
+            const val = sel.value;
+            const chipLabel = (t === 'rep' && val === NO_REP_VALUE) ? 'بدون مندوب' : val;
+            chip.textContent = chipLabel || chip.dataset.placeholder;
+            chip.classList.toggle('active', !!val);
+        });
+        const archiveChip = document.getElementById('chipArchive');
+        if (archiveChip) {
+            const isActive = repArchiveFilter === 'نشطة';
+            let count;
+            if (adminViewMode && adminDailiesList.length) {
+                count = isActive
+                    ? adminDailiesList.filter(d => (d.activeCount || 0) > 0).length
+                    : adminDailiesList.filter(d => (d.archivedCount || 0) > 0).length;
+            } else {
+                const allDailies = new Set(allShipments.map(s => s['اليومية'] || '').filter(Boolean));
+                const archivedDailies = new Set(allShipments.filter(s => isArchivedShipment(s)).map(s => s['اليومية'] || '').filter(Boolean));
+                count = isActive ? (allDailies.size - archivedDailies.size) : archivedDailies.size;
+            }
+            const label = isActive ? archiveChip.dataset.placeholderActive : archiveChip.dataset.placeholderArchived;
+            archiveChip.textContent = label + ' (' + count + ')';
+            archiveChip.classList.toggle('active', isActive);
+        }
+    }
+    function toggleRepArchiveFilter() {
+        if (adminViewMode) {
+            repArchiveFilter = repArchiveFilter === 'نشطة' ? 'مؤرشفة' : 'نشطة';
+            const dSel = document.getElementById('filterDaily');
+            if (dSel) dSel.value = '';
+            try { sessionStorage.removeItem('adminViewDaily'); } catch (e) {}
+            const rSel = document.getElementById('filterRep');
+            if (rSel) rSel.value = '';
+            try { sessionStorage.removeItem('adminViewRepName'); } catch (e) {}
+            const repNameEl = document.getElementById('repName');
+            if (repNameEl) repNameEl.textContent = 'اختر يومية';
+            repStoreSet('repArchiveFilter', repArchiveFilter);
+            refreshAdminGateChrome();
+            loadShipments();
+            return;
+        }
+        repArchiveFilter = repArchiveFilter === 'نشطة' ? 'مؤرشفة' : 'نشطة';
+        repStoreSet('repArchiveFilter', repArchiveFilter);
+        populateFilters();
+        onFilterChange();
+    }
+
+    function openFilterChip(type) {
+        if (type === 'rep') {
+            const reps = (filterData.rep && filterData.rep.length) ? filterData.rep : ((adminRepList && adminRepList.length) ? adminRepList : [repDisplayName].filter(Boolean));
+            const counts = filterCounts.rep || {};
+            const current = document.getElementById('filterRep').value;
+            const opts = ['<div class="grid grid-cols-1 gap-1.5">',
+                `<div data-value="" onclick="selectAdminRep(this)" class="p-2.5 rounded-xl border-2 cursor-pointer text-center font-bold text-sm popup-opt-herb${!current ? ' active' : ''}">الكل (${reps.length})</div>`,
+                ...(noRepCount > 0 ? [`<div data-value="${NO_REP_VALUE}" onclick="selectAdminRep(this)" class="p-2.5 rounded-xl border-2 cursor-pointer text-center font-bold text-sm popup-opt-herb${current === NO_REP_VALUE ? ' active' : ''}">🚫 بدون مندوب (${noRepCount})${current === NO_REP_VALUE ? ' ✓' : ''}</div>`] : []),
+                ...reps.map(v => {
+                    const isCur = v === current;
+                    return `<div data-value="${String(v).replace(/"/g, '&quot;')}" onclick="selectAdminRep(this)" class="p-2.5 rounded-xl border-2 cursor-pointer text-center font-bold text-sm popup-opt-herb${isCur ? ' active' : ''}">${v} (${counts[v] || 0})${isCur ? ' ✓' : ''}</div>`;
+                }),
+                '</div>'].join('');
+            Swal.fire({ title: '👤 المندوب', html: opts, showCancelButton: true, cancelButtonText: 'الغاء', showConfirmButton: false });
+            return;
+        }
+        const items = filterData[type] || [];
+        const counts = filterCounts[type] || {};
+        const sel = document.getElementById('filter' + type.charAt(0).toUpperCase() + type.slice(1));
+        const current = sel.value;
+        const labels = ['اليومية', 'الزون', 'الراسل'];
+        const icons = ['📅', '📍', '🏢'];
+        const ti = { daily: 0, zone: 1, sender: 2 };
+        const title = icons[ti[type]] + ' ' + labels[ti[type]];
+        const chipColors = ['popup-opt-ivy', 'popup-opt-sun', 'popup-opt-air'];
+        const activeColors = ['popup-opt-ivy active', 'popup-opt-sun active', 'popup-opt-air active'];
+        const ci = ti[type];
+        const archivedDailies = new Set(allShipments.filter(s => isArchivedShipment(s)).map(s => s['اليومية'] || '').filter(Boolean));
+        const optsHtml = ['<div class="grid grid-cols-1 gap-1.5">',
+            ...(type !== 'daily' ? [`<div data-type="${type}" data-value="" onclick="selectFilterChip(this)" class="p-2.5 rounded-xl border-2 cursor-pointer text-center font-bold text-sm ${!current ? activeColors[ci] : chipColors[ci]}">الكل (${items.length})</div>`] : []),
+            ...items.map(v => `<div data-type="${type}" data-value="${v.replace(/"/g,'&quot;')}" onclick="selectFilterChip(this)" class="p-2.5 rounded-xl border-2 cursor-pointer text-center font-bold text-sm ${current === v ? activeColors[ci] : chipColors[ci]}">${v}${type === 'daily' && archivedDailies.has(v) ? ' 📦' : ''} (${counts[v] || 0})</div>`),
+        '</div>'].join('');
+        Swal.fire({ title, html: optsHtml, showCancelButton: true, cancelButtonText: 'الغاء', showConfirmButton: false });
+    }
+    window.selectFilterChip = function(el) {
+        const type = el.dataset.type;
+        const value = el.dataset.value;
+        const id = 'filter' + type.charAt(0).toUpperCase() + type.slice(1);
+        const prevVal = document.getElementById(id).value;
+        document.getElementById(id).value = value;
+        if (Swal.isVisible()) Swal.close();
+        if (type === 'daily' && adminViewMode) {
+            if (value !== prevVal) {
+                const filterRepEl = document.getElementById('filterRep');
+                if (filterRepEl) filterRepEl.value = '';
+                try { sessionStorage.removeItem('adminViewRepName'); } catch (e) {}
+            }
+            try {
+                if (value) {
+                    sessionStorage.setItem('adminViewDaily', value);
+                } else {
+                    sessionStorage.removeItem('adminViewDaily');
+                }
+            } catch (e) {}
+            const repNameEl = document.getElementById('repName');
+            if (repNameEl) repNameEl.textContent = value ? ('عرض يومية: ' + value) : 'اختر يومية';
+            refreshAdminGateChrome();
+            loadShipments();
+            return;
+        }
+        updateChips();
+        onFilterChange();
+    };
+
+    /* ===== مبدّل المندوب في وضع «عرض كمدير» ===== */
+    let adminRepList = [];
+    let adminDailiesList = [];
+    window.selectAdminRep = function(el) {
+        const val = (el && el.getAttribute('data-value')) || '';
+        if (Swal.isVisible()) Swal.close();
+        if (!adminViewMode) return;
+        const sel = document.getElementById('filterRep');
+        if (!sel) return;
+        sel.value = val;
+        try {
+            if (val) sessionStorage.setItem('adminViewRepName', val);
+            else sessionStorage.removeItem('adminViewRepName');
+        } catch (e) {}
+        updateChips();
+        onFilterChange();
+    };
+    function initAdminRepChip() {
+        if (!adminViewMode) return;
+        const chip = document.getElementById('chipRep');
+        if (chip) chip.style.display = '';
+        const backBtn = document.getElementById('adminBackIconBtn');
+        if (backBtn) backBtn.style.display = window.AndroidBridge ? 'none' : '';
+        const addBtn = document.getElementById('adminAddShipmentBtn');
+        if (addBtn) addBtn.style.display = '';
+        try {
+            const stored = JSON.parse(sessionStorage.getItem('adminViewRepList') || '[]');
+            if (Array.isArray(stored)) adminRepList = stored.filter(Boolean);
+        } catch (e) {}
+        if (repDisplayName && adminRepList.indexOf(repDisplayName) === -1) adminRepList.push(repDisplayName);
+        try {
+            const storedDailies = JSON.parse(sessionStorage.getItem('adminViewDailiesList') || '[]');
+            if (Array.isArray(storedDailies)) {
+                adminDailiesList = storedDailies
+                    .map(x => (x && typeof x === 'object') ? x : { name: String(x || ''), count: 0, activeCount: 0, archivedCount: 0 })
+                    .filter(x => x && x.name);
+            }
+        } catch (e) {}
+        refreshAdminGateChrome();
+    }
+    function refreshAdminGateChrome() {
+        if (!adminViewMode) return;
+        const gateDaily = document.getElementById('chipDaily');
+        const gateZone = document.getElementById('chipZone');
+        const gateSender = document.getElementById('chipSender');
+        const gateRep = document.getElementById('chipRep');
+        const dailyVal = (document.getElementById('filterDaily') || {}).value || '';
+        if (adminArchiveGateChosen) {
+            if (gateDaily) gateDaily.style.display = '';
+            const showRest = !!dailyVal;
+            if (gateZone) gateZone.style.display = showRest ? '' : 'none';
+            if (gateSender) gateSender.style.display = showRest ? '' : 'none';
+            if (gateRep) gateRep.style.display = showRest ? '' : 'none';
+        } else {
+            [gateDaily, gateZone, gateSender, gateRep].forEach(el => { if (el) el.style.display = 'none'; });
+        }
+    }
+    function setOptions(id, items, counts) {
+        const sel = document.getElementById(id);
+        const current = sel.value;
+        sel.innerHTML = '<option value="">' + sel.options[0].text + '</option>';
+        items.forEach(v => {
+            const o = document.createElement('option');
+            o.value = v;
+            const c = counts && counts[v] ? counts[v] : 0;
+            o.textContent = v + ' (' + c + ')';
+            sel.appendChild(o);
+        });
+        sel.value = current;
+    }
+
+    function saveFilters() {
+        const filters = {
+            daily: document.getElementById('filterDaily').value,
+            status: currentStatusFilter,
+            zone: document.getElementById('filterZone').value,
+            sender: document.getElementById('filterSender').value,
+            search: document.getElementById('searchInput').value
+        };
+        repStoreSet('repFilters', JSON.stringify(filters));
+    }
+
+    function restoreFilters() {
+        try {
+            const saved = JSON.parse(repStoreGet('repFilters'));
+            if (!saved) return;
+            document.getElementById('filterDaily').value = saved.daily || '';
+            currentStatusFilter = saved.status || '';
+            document.getElementById('filterZone').value = saved.zone || '';
+            document.getElementById('filterSender').value = saved.sender || '';
+            document.getElementById('searchInput').value = saved.search || '';
+        } catch (e) {}
+    }
+
+    function restoreScroll() {
+        const saved = repStoreGet('repScrollPos');
+        if (saved) setTimeout(() => window.scrollTo(0, parseInt(saved)), 100);
+        repStoreRemove('repScrollPos');
+    }
+
+    window.addEventListener('beforeunload', () => {
+        repStoreSet('repScrollPos', String(window.scrollY));
+    });
+
+    function onFilterChange() {
+        saveFilters();
+        const daily = document.getElementById('filterDaily').value;
+        if (!daily) {
+            document.getElementById('shipmentsContainer').innerHTML = '<div class="empty-state"><i class="fas fa-box-open text-4xl mb-3 opacity-50"></i><p class="font-bold">اختر اليومية لعرض الشحنات</p></div>';
+            resetStats();
+            return;
+        }
+        applyFilters();
+    }
+
+    window.clickStatusStat = function(status) {
+        if (currentStatusFilter === status) {
+            currentStatusFilter = '';
+        } else {
+            currentStatusFilter = status;
+        }
+        document.querySelectorAll('.quick-status-card').forEach(c => c.classList.toggle('active', c.dataset.status === currentStatusFilter));
+        onFilterChange();
+    };
+
+    function getDailyShipments() {
+        const daily = document.getElementById('filterDaily').value;
+        if (!daily) return [];
+        return allShipments.filter(s => (s['اليومية'] || '') === daily);
+    }
+
+    function applyFilters() {
+        saveFilters();
+        const daily = document.getElementById('filterDaily').value;
+        if (!daily) return;
+        populateFilters();
+        const status = currentStatusFilter;
+        const zone = document.getElementById('filterZone').value;
+        const sender = document.getElementById('filterSender').value;
+        const rep = adminViewMode ? document.getElementById('filterRep').value : '';
+        const searchTerm = document.getElementById('searchInput').value.trim();
+
+        filteredShipments = getDailyShipments().filter(s => {
+            const sid = String(s.id);
+            const sStatus = s['الحالة'] || '';
+            const favored = isFavorite(sid);
+
+            if (status === 'مفضلة') {
+                if (!favored) return false;
+            } else {
+                /* اي شحنة مفضلة تُستبعد من جميع الفلاتر الاخري بما فيها "بحاجة لمتابعة" */
+                if (favored) return false;
+
+                if (status === 'بحاجة لمتابعة') {
+                    const followupStatuses = ['الغاء', 'مؤجل', 'تعديل سعر', 'شحن'];
+                    if (!followupStatuses.includes(sStatus)) return false;
+                    const dismissed = getFollowupsDismissed();
+                    if (dismissed[sid]) return false;
+                } else {
+                    if (status && sStatus !== status) return false;
+                }
+            }
+            if (zone && String(s['الزون'] || '').trim() !== zone) return false;
+            if (sender && String(s['الراسل'] || '').trim() !== sender) return false;
+            if (rep === NO_REP_VALUE) {
+                if (String(s['المندوب'] || '').trim() !== '') return false;
+            } else if (rep && String(s['المندوب'] || '').trim() !== rep) {
+                return false;
+            }
+            if (searchTerm) {
+                const term = searchTerm.toLowerCase();
+                const match = (s['كود الشحنة'] || '').toLowerCase().includes(term)
+                    || (s['اسم العميل'] || '').toLowerCase().includes(term)
+                    || (s['الهاتف'] || '').toLowerCase().includes(term)
+                    || (s['هاتف بديل'] || '').toLowerCase().includes(term);
+                if (!match) return false;
+            }
+            return true;
+        });
+
+        /* فلترة "نشطة/مؤرشفة" */
+        if (repArchiveFilter === 'نشطة') {
+            filteredShipments = filteredShipments.filter(s => !isArchivedShipment(s));
+        } else {
+            filteredShipments = filteredShipments.filter(s => isArchivedShipment(s));
+        }
+
+        /* ترتيب خاص بفلتر "مفضلة" فقط: الاكثر تفضيلا حديثا يظهر اولا */
+        if (status === 'مفضلة') {
+            const fav = getFavorites();
+            filteredShipments = filteredShipments
+                .slice()
+                .sort((a, b) => (fav[String(b.id)] || 0) - (fav[String(a.id)] || 0));
+        }
+
+        updateStats();
+        renderShipments();
+        // Update active state on status stat cards
+        document.querySelectorAll('.quick-status-card').forEach(function(el) {
+            el.classList.toggle('active', el.dataset.status === status);
+        });
+    }
+
+    function resetStats() {
+        document.getElementById('statTotal').textContent = enNum('0');
+        document.getElementById('statTotalCount').textContent = '';
+        document.getElementById('statCommission').textContent = enNum('0');
+        document.getElementById('statDelivery').textContent = enNum('0');
+        document.getElementById('statDeliveryBreakdown').textContent = '';
+        document.getElementById('statShipments').textContent = enNum('0');
+        document.getElementById('progressPercent').textContent = enNum('0') + '%';
+        document.getElementById('progressFill').style.width = '0%';
+        document.getElementById('progressDelivered').textContent = '0';
+        document.getElementById('progressRemaining').textContent = '0';
+        ['statQuickPending','statQuickDone','statQuickCancelled','statQuickPriceEdit','statQuickShipped','statQuickPostponed','statQuickFollowup'].forEach(function(id) {
+            var el = document.getElementById(id);
+            if (el) el.textContent = '0';
+        });
+        ['statDeliveredBreakdown','statPriceEditBreakdown','statShippedBreakdown'].forEach(function(id) {
+            var el = document.getElementById(id);
+            if (el) el.textContent = '';
+        });
+    }
+
+    function updateStats() {
+        const dailyShipments = getDailyShipments();
+        const doneStatuses = ['تم', 'تم التسليم', 'شحن', 'تعديل سعر', 'استلم جزئي'];
+        const doneShipments = dailyShipments.filter(s => doneStatuses.includes(s['الحالة'] || ''));
+        const total = doneShipments.reduce((sum, s) => sum + (parseFloat(s['المدفوع']) || 0), 0);
+        const commission = doneShipments.reduce((sum, s) => sum + (parseFloat(s['عمولة المندوب']) || 0), 0);
+        const delivered = doneShipments.length;
+        const deliveryTotal = total - commission;
+
+        document.getElementById('statTotal').textContent = enNum(Math.round(total));
+        document.getElementById('statTotalCount').textContent = enNum(doneShipments.length) + ' شحنة';
+        document.getElementById('statCommission').textContent = enNum(Math.round(commission));
+        document.getElementById('statShipments').textContent = enNum(dailyShipments.length);
+
+        var pending = 0, deliveredCount = 0, cancelled = 0, priceEdit = 0, shipped = 0, postponed = 0;
+        dailyShipments.forEach(function(s) {
+            var st = s['الحالة'] || '';
+            if (st === 'قيد التوصيل') pending++;
+            else if (st === 'تم' || st === 'تم التسليم') deliveredCount++;
+            else if (st === 'الغاء' || st === 'إلغاء') cancelled++;
+            else if (st === 'تعديل سعر') priceEdit++;
+            else if (st === 'شحن') shipped++;
+            else if (st === 'مؤجل') postponed++;
+        });
+        document.getElementById('statDelivery').textContent = enNum(Math.round(deliveryTotal));
+        document.getElementById('statQuickPending').textContent = enNum(pending);
+        document.getElementById('statQuickDone').textContent = enNum(deliveredCount);
+        var deliveredPaid = dailyShipments.filter(function(s) { var st = s['الحالة'] || ''; return st === 'تم' || st === 'تم التسليم'; }).reduce(function(sum, s) { return sum + (parseFloat(s['المدفوع']) || 0); }, 0);
+        document.getElementById('statDeliveredBreakdown').textContent = enNum(Math.round(deliveredPaid));
+        document.getElementById('statQuickCancelled').textContent = enNum(cancelled);
+        document.getElementById('statQuickPriceEdit').textContent = enNum(priceEdit);
+        var priceEditPaid = dailyShipments.filter(function(s) { return (s['الحالة'] || '') === 'تعديل سعر'; }).reduce(function(sum, s) { return sum + (parseFloat(s['المدفوع']) || 0); }, 0);
+        document.getElementById('statPriceEditBreakdown').textContent = enNum(Math.round(priceEditPaid));
+        document.getElementById('statQuickShipped').textContent = enNum(shipped);
+        var shippedPaid = dailyShipments.filter(function(s) { return (s['الحالة'] || '') === 'شحن'; }).reduce(function(sum, s) { return sum + (parseFloat(s['المدفوع']) || 0); }, 0);
+        document.getElementById('statShippedBreakdown').textContent = enNum(Math.round(shippedPaid));
+        document.getElementById('statQuickPostponed').textContent = enNum(postponed);
+
+        const followupStatuses = ['الغاء', 'مؤجل', 'تعديل سعر', 'شحن'];
+        const dismissed = getFollowupsDismissed();
+        const needsFollowup = dailyShipments.filter(s => followupStatuses.includes(s['الحالة'] || '') && !dismissed[String(s.id)]).length;
+        document.getElementById('statQuickFollowup').textContent = enNum(needsFollowup);
+
+        var favoriteCount = Object.keys(getFavorites()).length;
+        document.getElementById('statQuickFavorite').textContent = enNum(favoriteCount);
+
+        document.getElementById('statDeliveryBreakdown').textContent = enNum(priceEdit + shipped + cancelled + postponed);
+
+        const pct = dailyShipments.length ? Math.round((delivered / dailyShipments.length) * 100) : 0;
+        document.getElementById('progressPercent').textContent = enNum(pct) + '%';
+        document.getElementById('progressFill').style.width = pct + '%';
+        document.getElementById('progressDelivered').textContent = enNum(delivered);
+        document.getElementById('progressRemaining').textContent = enNum(dailyShipments.length - delivered);
+    }
+
+    function renderShipments() {
+        const container = document.getElementById('shipmentsContainer');
+        if (!filteredShipments.length) {
+            container.innerHTML = '<div class="empty-state"><i class="fas fa-inbox text-4xl mb-3 opacity-50"></i><p class="font-bold">لا توجد شحنات</p></div>';
+            return;
+        }
+        container.innerHTML = filteredShipments.map((s, idx) => {
+            const hideActions = false;
+            const isArchived = isArchivedShipment(s);
+            const canFav = !isArchived;
+            const isOldDate = !isArchived && repShipmentIsOld(s['التاريخ']);
+            const sid = String(s.id);
+            const isFav = isFavorite(sid);
+            const isFollowupFilter = currentStatusFilter === 'بحاجة لمتابعة';
+            const followupStatuses = ['الغاء', 'مؤجل', 'تعديل سعر', 'شحن'];
+            const needsFollowup = isFollowupFilter && followupStatuses.includes(s['الحالة'] || '');
+            const followupSent = needsFollowup && !!getFollowupsSent()[sid];
+            const statusClass = ['تم','تعديل سعر','شحن'].includes(s['الحالة']||'') ? 'border-green' : s['الحالة'] === 'قيد التوصيل' ? 'border-yellow' : s['الحالة'] === 'مؤجل' ? 'border-orange' : s['الحالة'] === 'الغاء' ? 'border-red' : '';
+            const finalHideActions = hideActions || isArchived;
+            const repLocked = isRepLockedShipment(s);
+            const rowClass = isArchived ? (statusClass ? statusClass + ' archived-row' : 'archived-row') : statusClass;
+            return `
+            <div class="shipment-row ${rowClass}">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <div class="main"><span class="shipment-actions-bar"><span class="shipment-dots-btn" onclick="event.stopPropagation();${adminViewMode ? `toggleShipmentMenu('${sid}')` : `copyShipmentDetails(${idx})`}"><i class="fas fa-ellipsis-v"></i></span>${adminViewMode ? `<span style="position:relative;display:inline-block;width:0;height:0;top:12px"><div class="menu-panel shipment-menu-panel" id="shipMenu${sid}"><div class="menu-item" onclick="event.stopPropagation();closeShipmentMenus();copyShipmentDetails(${idx})">📋 نسخ</div><div class="menu-item" onclick="event.stopPropagation();closeShipmentMenus();openAdminShipmentEditor(${idx})">✏️ تعديل</div><div class="menu-item danger-item" onclick="event.stopPropagation();closeShipmentMenus();deleteAdminShipment(${idx})">🗑️ حذف</div></div></span>` : ''}${adminViewMode ? `<span class="shipment-rep-label">${enNum(s['المندوب'] || '-')}</span>` : ''}${canFav ? `<button class="fav-btn ${isFav ? 'active' : ''}" onclick="event.stopPropagation();toggleFavorite('${sid}')"><i class="fa-${isFav ? 'solid' : 'regular'} fa-heart"></i></button>` : ''}</span>${needsFollowup ? (followupSent ? `<button class="followup-sent-card" onclick="event.stopPropagation();dismissFollowup('${sid}')"><i class="fas fa-check-circle"></i> تم ارسال المتابعة</button>` : `<button class="followup-btn" onclick="event.stopPropagation();doFollowup(${idx},'${sid}')"><i class="fab fa-whatsapp"></i></button>`) : ''}</div>
+                        <div class="main customer-name mt-1">${enNum(s['اسم العميل'] || '-')}</div>
+                    </div>
+                    <div class="text-left">
+                        <div class="main text-indigo-600 dark:text-indigo-400">${enNum(s['كود الشحنة'] || '-')}${isArchived ? ' <span class="text-xs text-red-500 bg-red-100 dark:bg-red-900/30 dark:text-red-400 px-1.5 py-0.5 rounded-full">📦 مؤرشفة</span>' : ''}</div>
+                        <div class="sub status-badge ${s['الحالة'] === 'تم' || s['الحالة'] === 'تم التسليم' ? 'text-green-500' : s['الحالة'] === 'قيد التوصيل' ? 'text-amber-500' : s['الحالة'] === 'مؤجل' ? 'text-orange-500' : s['الحالة'] === 'الغاء' ? 'text-red-500' : s['الحالة'] === 'تعديل سعر' || s['الحالة'] === 'شحن' ? 'text-indigo-500' : ''}" style="color: ${s['الحالة'] === 'تم' || s['الحالة'] === 'تم التسليم' ? '#22c55e' : s['الحالة'] === 'قيد التوصيل' ? '#f59e0b' : s['الحالة'] === 'مؤجل' ? '#f97316' : s['الحالة'] === 'الغاء' ? '#ef4444' : s['الحالة'] === 'تعديل سعر' || s['الحالة'] === 'شحن' ? '#ea580c' : ''} !important">${s['الحالة'] || '-'}</div>
+                    </div>
+                </div>
+                <div class="mt-2 text-sm text-slate-500 space-y-1.5">
+                    <div><i class="fas fa-calendar-alt ml-1.5"></i><span class="field-label">التاريخ:</span><span class="shipment-date${isOldDate ? ' text-red-500 dark:text-red-400' : ''}">${enNum(s['التاريخ'] || '-')}</span></div>
+                    <div><i class="fas fa-box ml-1.5"></i><span class="field-label">المنتج:</span><span class="value-product">${enNum(s['المنتج'] || '-')}</span></div>
+                    <div><i class="fas fa-map-pin ml-1.5"></i><span class="field-label">العنوان:</span><span class="detail-address">${enNum(s['العنوان'] || '-')}</span></div>
+                    <div><i class="fas fa-layer-group ml-1.5"></i><span class="field-label">الزون:</span>${enNum(s['الزون'] || '-')} <span class="mr-4"><i class="fas fa-building ml-0.5"></i><span class="field-label">الراسل:</span><span class="value-sender">${enNum(s['الراسل'] || '-')}</span></span> <span class="mr-4"><i class="fas fa-money-bill ml-0.5"></i><span class="field-label">المبلغ:</span><span class="shipment-amount">${(['تم','تم التسليم','تعديل سعر','شحن'].includes(s['الحالة']||'') && s['المدفوع'] != null && s['المدفوع'] !== '') ? enNum(s['المدفوع']) : enNum(s['المبلغ'] || '0')}</span></span></div>
+                </div>
+                ${finalHideActions ? '' : `
+                <div class="action-btns${actionsHidden ? ' hidden-actions' : ''}">
+                    ${repLocked ? '<div class="text-center text-xs font-bold text-slate-400 py-1">🔒 الشحنة مقفولة — تم / تعديل سعر / شحن</div>' : ''}
+                    <div class="row"${repLocked ? ' style="display:none"' : ''}>
+                        <button class="action-btn done" onclick="event.stopPropagation();updateShipmentStatus(${idx},'تم')">✅ تم</button>
+                        <button class="action-btn price" onclick="event.stopPropagation();showPriceEditDialog(${idx},'${enNum(s['المبلغ'] || '0')}','تعديل سعر')">💰 تعديل سعر</button>
+                    </div>
+                    <div class="row"${repLocked ? ' style="display:none"' : ''}>
+                        <button class="action-btn postpone" onclick="event.stopPropagation();showPostponeDialog(${idx})">⏰ مؤجل</button>
+                        <button class="action-btn reject" onclick="event.stopPropagation();showRejectDialog(${idx})">❌ الغاء</button>
+                    </div>
+                    <div class="row">
+                        <button class="action-btn call" onclick="event.stopPropagation();showPhonesDialog('${enNum(s['الهاتف'] || '')}','${enNum(s['هاتف بديل'] || '')}')"><i class="fas fa-phone ml-1"></i> اتصال${s['الهاتف'] && s['هاتف بديل'] ? `<span class="badge-num">2</span>` : ''}</button>
+                        <button class="action-btn whatsapp" onclick="event.stopPropagation();showWhatsAppDialog(${idx})"><i class="fab fa-whatsapp ml-1"></i> واتساب${s['الهاتف'] && s['هاتف بديل'] ? `<span class="badge-num">2</span>` : ''}</button>
+                    </div>
+                </div>
+                `}
+            </div>`;
+        }).join('');
+        restoreScroll();
+    }
+
+    function copyShipmentDetails(idx) {
+        const s = filteredShipments[idx];
+        if (!s) return;
+        const details =
+            `🧾 كود الشحنة: ${s['كود الشحنة'] || '-'}\n` +
+            `👤 العميل: ${s['اسم العميل'] || '-'}\n` +
+            `📞 الهاتف: ${s['الهاتف'] || ''}${s['هاتف بديل'] ? ' / ' + s['هاتف بديل'] : ''}\n` +
+            `📍 العنوان: ${s['العنوان'] || '-'}\n` +
+            `📦 الزون: ${s['الزون'] || '-'}\n` +
+            `💰 المبلغ: ${s['المبلغ'] || '0'} ج\n` +
+            `💵 المدفوع: ${s['المدفوع'] || '-'}\n` +
+            `📋 الحالة: ${s['الحالة'] || '-'}\n` +
+            `🏢 الراسل: ${s['الراسل'] || '-'}\n` +
+            `👤 المندوب: ${s['المندوب'] || '-'}`;
+        navigator.clipboard.writeText(details).then(() => {
+            Swal.fire({ icon: 'success', title: 'تم نسخ تفاصيل الشحنة', toast: true, position: 'top-end', showConfirmButton: false, timer: 1500 });
+        }).catch(() => {
+            Swal.fire('خطأ', 'فشل النسخ', 'error');
+        });
+    }
+
+    function closeShipmentMenus() {
+        document.querySelectorAll('.shipment-menu-panel').forEach(p => p.classList.remove('show'));
+    }
+    window.toggleShipmentMenu = function (sid) {
+        const p = document.getElementById('shipMenu' + sid);
+        if (!p) return;
+        closeShipmentMenus();
+        p.classList.toggle('show');
+    };
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.shipment-actions-bar')) closeShipmentMenus();
+    });
+
+    async function deleteAdminShipment(idx) {
+        if (!adminViewMode) return;
+        const s = filteredShipments[idx];
+        if (!s) return;
+        const sid = String(s.id);
+        if (isArchivedShipment(s)) {
+            Swal.fire('لا يمكن حذف شحنة مؤرشفة', '', 'warning');
+            return;
+        }
+        const code = enNum(s['كود الشحنة'] || '');
+        const cust = enNum(s['اسم العميل'] || '');
+        const escA2 = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const { isConfirmed } = await Swal.fire({
+            title: 'حذف الشحنة',
+            html: 'هل أنت متأكد من حذف الشحنة؟<br><b>' + escA2('كود: ') + '<span class="text-indigo-600 dark:text-indigo-400">' + escA2(code) + '</span></b><br><span class="text-red-500">' + escA2(cust) + '</span>',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'نعم، احذف',
+            cancelButtonText: 'إلغاء',
+            confirmButtonColor: '#ef4444',
+            showLoaderOnConfirm: true,
+            allowOutsideClick: () => !Swal.isLoading()
+        });
+        if (!isConfirmed) return;
+        try {
+            const delRes = await supabaseClient.from(CONFIG.TABLES.SHIPMENTS).delete().eq('id', s.id);
+            if (delRes && delRes.error) throw delRes.error;
+            removeFavorite(sid);
+            allShipments = allShipments.filter(x => String(x.id) !== sid);
+            applyFilters();
+            Swal.fire({ icon: 'success', title: 'تم حذف الشحنة', toast: true, position: 'top-end', showConfirmButton: false, timer: 1500 });
+        } catch (err) {
+            console.error('deleteAdminShipment:', err);
+            Swal.fire('خطأ', 'فشل حذف الشحنة', 'error');
+        }
+    }
+
+    function doFollowup(idx, sid) {
+        const s = filteredShipments[idx];
+        if (!s) return;
+        const msg = encodeURIComponent(
+            `🧾 كود الشحنة: ${s['كود الشحنة'] || '-'}\n` +
+            `👤 العميل: ${s['اسم العميل'] || '-'}\n` +
+            `📞 الهاتف: ${s['الهاتف'] || ''}${s['هاتف بديل'] ? ' / ' + s['هاتف بديل'] : ''}\n` +
+            `📍 العنوان: ${s['العنوان'] || '-'}\n` +
+            `📦 الزون: ${s['الزون'] || '-'}\n` +
+            `💰 المبلغ: ${s['المبلغ'] || '0'} ج\n` +
+            `📋 الحالة: ${s['الحالة'] || '-'}\n` +
+            `🏢 الراسل: ${s['الراسل'] || '-'}\n` +
+            `👤 المندوب: ${s['المندوب'] || '-'}\n` +
+            `📌 سبب الحالة: ${s['سبب الحالة'] || '-'}`
+        );
+        const phones = [s['الهاتف'] || '', s['هاتف بديل'] || ''].filter(Boolean);
+        markFollowupSent(sid);
+        markFollowupDismissed(sid);
+        applyFilters();
+        if (!phones.length) {
+            Swal.fire({ icon: 'warning', title: 'لا يوجد رقم هاتف للمتابعة', toast: true, position: 'top-end', showConfirmButton: false, timer: 2500 });
+            return;
+        }
+        if (phones.length === 1) {
+            const num = formatPhoneForWA(phones[0]);
+            window.open(`https://api.whatsapp.com/send?phone=${num}&text=${msg}`, '_blank');
+            Swal.fire({ icon: 'success', title: 'تم فتح واتساب', toast: true, position: 'top-end', showConfirmButton: false, timer: 2000 });
+            return;
+        }
+        Swal.fire({
+            title: 'اختر رقم لإرسال المتابعة',
+            html: `<div class="grid grid-cols-1 gap-2">${phones.map((p, i) => {
+                const num = formatPhoneForWA(p);
+                return `<a href="https://api.whatsapp.com/send?phone=${num}&text=${msg}" target="_blank" rel="noopener" class="block p-4 rounded-xl border-2 text-center font-bold text-lg no-underline cursor-pointer ${i === 0 ? 'popup-opt-herb' : 'popup-opt-lavender'}" onclick="Swal.close()">
+                    <i class="fab fa-whatsapp ml-2"></i>${p}
+                </a>`;
+            }).join('')}</div>`,
+            showCancelButton: true,
+            cancelButtonText: 'الغاء',
+            showConfirmButton: false
+        });
+    }
+
+    function dismissFollowup(sid) {
+        markFollowupDismissed(sid);
+        applyFilters();
+    }
+
+    async function updateShipmentStatus(idx, status) {
+        const shipment = filteredShipments[idx];
+        if (!shipment) return Swal.fire('خطأ', 'لم يتم العثور على الشحنة', 'error');
+        if (isArchivedShipment(shipment)) return Swal.fire('غير مسموح', 'لا يمكن تعديل شحنة مؤرشفة', 'warning');
+        if (isRepLockedShipment(shipment)) return Swal.fire('غير مسموح', 'لا يمكن تعديل شحنة حالتها تم أو تعديل سعر أو شحن', 'warning');
+        try {
+            const payload = { الحالة: status };
+            const _srcStatus = (shipment['الحالة'] || '').trim();
+            if (['تم', 'تم التسليم', 'تعديل سعر', 'شحن'].includes(_srcStatus) && status !== _srcStatus) {
+                payload['المدفوع'] = null;
+                payload['سبب الحالة'] = '';
+            }
+            if (status === 'تم') {
+                payload['المدفوع'] = shipment['المبلغ'] || '0';
+            }
+            const { error } = await supabaseClient
+                .from(CONFIG.TABLES.SHIPMENTS)
+                .update(payload)
+                .eq('id', shipment.id);
+            if (error) throw error;
+            Object.assign(shipment, payload);
+            removeFavorite(String(shipment.id));
+            applyFilters();
+            Swal.fire({ icon: 'success', title: 'تم تحديث الحالة', toast: true, position: 'top-end', showConfirmButton: false, timer: 1500 });
+        } catch (err) {
+            Swal.fire('خطأ', err.message, 'error');
+        }
+    }
+
+    function showPriceEditDialog(idx, currentAmount, defaultStatus) {
+        defaultStatus = defaultStatus || 'تعديل سعر';
+        let isPrice = defaultStatus === 'تعديل سعر';
+        const shipment = filteredShipments[idx];
+        if (!shipment) return;
+        if (isArchivedShipment(shipment)) return Swal.fire('غير مسموح', 'لا يمكن تعديل شحنة مؤرشفة', 'warning');
+        if (isRepLockedShipment(shipment)) return Swal.fire('غير مسموح', 'لا يمكن تعديل شحنة حالتها تم أو تعديل سعر أو شحن', 'warning');
+        Swal.fire({
+            title: 'تحديث الحالة',
+            html: `
+                <div class="flex gap-2 mb-3">
+                    <div class="flex-1 p-3 rounded-xl border-2 cursor-pointer text-center font-bold text-sm ${isPrice ? 'popup-opt-lavender active' : 'popup-opt-lavender'}" id="peOptPrice" onclick="event.stopPropagation();window._peStatus='تعديل سعر';document.getElementById('peOptPrice').className='flex-1 p-3 rounded-xl border-2 cursor-pointer text-center font-bold text-sm popup-opt-lavender active';document.getElementById('peOptShip').className='flex-1 p-3 rounded-xl border-2 cursor-pointer text-center font-bold text-sm popup-opt-air'">
+                        💰 تعديل سعر
+                    </div>
+                    <div class="flex-1 p-3 rounded-xl border-2 cursor-pointer text-center font-bold text-sm ${!isPrice ? 'popup-opt-air active' : 'popup-opt-air'}" id="peOptShip" onclick="event.stopPropagation();window._peStatus='شحن';document.getElementById('peOptShip').className='flex-1 p-3 rounded-xl border-2 cursor-pointer text-center font-bold text-sm popup-opt-air active';document.getElementById('peOptPrice').className='flex-1 p-3 rounded-xl border-2 cursor-pointer text-center font-bold text-sm popup-opt-lavender'">
+                        🚚 شحن
+                    </div>
+                </div>
+                <div class="text-right">
+                    <label class="text-sm font-bold text-slate-600 dark:text-slate-300">السعر الجديد <span class="text-red-500">*</span></label>
+                    <input type="number" id="pePrice" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-purple-400 mt-1" placeholder="أدخل السعر الجديد" inputmode="decimal">
+                </div>
+            `,
+            showCancelButton: true,
+            confirmButtonText: 'تحديث',
+            cancelButtonText: 'الغاء',
+            confirmButtonColor: '#7c3aed',
+            didOpen: () => { window._peStatus = defaultStatus; },
+            preConfirm: () => {
+                const price = document.getElementById('pePrice').value.trim();
+                if (!price || price === '0' || isNaN(parseFloat(price))) {
+                    Swal.showValidationMessage('يرجى إدخال سعر صحيح');
+                    return false;
+                }
+                return { status: window._peStatus || defaultStatus, price };
+            }
+        }).then(async (result) => {
+            if (!result.isConfirmed) return;
+            const { status, price } = result.value;
+            try {
+                const payload = { الحالة: status, 'المدفوع': price };
+                const _srcStatus = (shipment['الحالة'] || '').trim();
+                if (['تم', 'تم التسليم', 'تعديل سعر', 'شحن'].includes(_srcStatus) && status !== _srcStatus) {
+                    payload['سبب الحالة'] = '';
+                }
+                const { error } = await supabaseClient
+                    .from(CONFIG.TABLES.SHIPMENTS)
+                    .update(payload)
+                    .eq('id', shipment.id);
+                if (error) throw error;
+                Object.assign(shipment, payload);
+                removeFavorite(String(shipment.id));
+                applyFilters();
+                Swal.fire({ icon: 'success', title: 'تم تحديث الحالة', toast: true, position: 'top-end', showConfirmButton: false, timer: 1500 });
+            } catch (err) {
+                Swal.fire('خطأ', err.message, 'error');
+            }
+        });
+    }
+
+    /* تعديل تفاصيل الشحنة الكامل — متاح في وضع «عرض كمدير» فقط.
+       ينسخ قواعد housing: منع المؤرشفة، إلزام المدفوع لحالتي «تعديل سعر/شحن»،
+       مسح المندوب عند «مجاش»، ومسح سبب الحالة/المدفوع عند مغادرة حالة منجزة. */
+    function openAdminShipmentEditor(idx) {
+        const s = filteredShipments[idx];
+        if (!s) return;
+        if (!adminViewMode) return;
+        if (isArchivedShipment(s)) return Swal.fire('غير مسموح', 'لا يمكن تعديل شحنة مؤرشفة', 'warning');
+        const escA = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const field = (id, label, val, mode) => '<div><label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-0.5">' + label + '</label><input id="' + id + '" ' + (mode || '') + ' class="w-full p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm" value="' + escA(val) + '"></div>';
+        const statusList = ['', 'تم', 'قيد التوصيل', 'تعديل سعر', 'شحن', 'الغاء', 'مؤجل', 'مجاش'];
+        const statusOptions = statusList.map(st => '<option value="' + st + '"' + ((s['الحالة'] || '') === st ? ' selected' : '') + '>' + (st || '-') + '</option>').join('');
+        const pn = (x) => { const n = parseFloat(String(x == null ? '' : x).trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^0-9.-]+/g, '')); return isNaN(n) ? 0 : n; };
+        const computeAdminSafi = (status, paid, amount, shipping) => {
+            if (status === 'تعديل سعر') return String(pn(amount) - pn(paid));
+            if (status === 'تم') return String(pn(paid) - pn(shipping));
+            return String(pn(amount) - pn(shipping));
+        };
+        const html = '<div class="grid grid-cols-2 gap-2 text-right" dir="rtl">'
+            + field('aedName', 'اسم العميل', s['اسم العميل'])
+            + field('aedPhone', 'الهاتف', s['الهاتف'])
+            + field('aedAlt', 'هاتف بديل', s['هاتف بديل'])
+            + field('aedAddress', 'العنوان', s['العنوان'])
+            + field('aedProduct', 'المنتج', s['المنتج'])
+            + field('aedZone', 'الزون', s['الزون'])
+            + field('aedSender', 'الراسل', s['الراسل'])
+            + field('aedRep', 'المندوب', s['المندوب'])
+            + field('aedDaily', 'اليومية', s['اليومية'])
+            + field('aedAmount', 'المبلغ', s['المبلغ'])
+            + '<div><label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-0.5">الحالة</label><select id="aedStatus" class="w-full p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm">' + statusOptions + '</select></div>'
+            + field('aedPaid', 'المدفوع (السعر)', s['المدفوع'], 'inputmode="numeric" dir="ltr" style="text-align:end"')
+            + field('aedShipping', 'الشحن', s['الشحن'], 'inputmode="numeric" dir="ltr" style="text-align:end"')
+            + field('aedCommission', 'عمولة المندوب', s['عمولة المندوب'], 'inputmode="numeric" dir="ltr" style="text-align:end"')
+            + field('aedReason', 'سبب الحالة', s['سبب الحالة'])
+            + '<div class="col-span-2"><label class="text-[11px] font-bold text-indigo-600 block mb-0.5">الصافي (يُحسب تلقائيًا — للعرض فقط)</label><input id="aedSafi" type="text" readonly dir="ltr" style="text-align:end" class="w-full p-2 rounded-lg border border-indigo-200 dark:border-indigo-700 bg-indigo-50 dark:bg-slate-700 text-sm font-bold text-indigo-700 dark:text-indigo-300" placeholder="—"></div>'
+            + '</div>';
+        Swal.fire({
+            title: 'تعديل تفاصيل الشحنة',
+            html: html,
+            width: 640,
+            showCancelButton: true,
+            confirmButtonText: 'حفظ',
+            cancelButtonText: 'الغاء',
+            confirmButtonColor: '#7c3aed',
+            didOpen: () => {
+                const refreshPreview = () => {
+                    const el = document.getElementById('aedSafi');
+                    if (!el) return;
+                    const st = document.getElementById('aedStatus');
+                    const gv = (id) => { const f = document.getElementById(id); return f ? f.value.trim() : ''; };
+                    el.value = computeAdminSafi(st ? st.value : '', gv('aedPaid'), gv('aedAmount'), gv('aedShipping'));
+                };
+                ['aedAmount', 'aedPaid', 'aedShipping'].forEach(id => { const e = document.getElementById(id); if (e) e.addEventListener('input', refreshPreview); });
+                const st = document.getElementById('aedStatus');
+                if (st) st.addEventListener('change', refreshPreview);
+                refreshPreview();
+            },
+            preConfirm: () => {
+                const v = (id) => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
+                const status = document.getElementById('aedStatus').value;
+                let rep = v('aedRep');
+                let paid = v('aedPaid');
+                if (status === 'مجاش') rep = '';
+                if ((status === 'تعديل سعر' || status === 'شحن') && (!paid || paid === '0' || isNaN(parseFloat(paid)))) {
+                    Swal.showValidationMessage('يرجى إدخال المدفوع (السعر) بقيمة صحيحة لهذه الحالة');
+                    return false;
+                }
+                const src = (s['الحالة'] || '').trim();
+                const clearOnPending = status === 'قيد التوصيل' && ['تم', 'تم التسليم', 'تعديل سعر', 'شحن', 'الغاء', 'رفض', 'مؤجل'].includes(src);
+                const clearOnReject = ['تم', 'تم التسليم', 'تعديل سعر', 'شحن'].includes(src) && ['الغاء', 'مؤجل', ''].includes(status);
+                const clearPayment = clearOnPending || clearOnReject;
+                let paidFinal = clearPayment ? '' : paid;
+                let reasonFinal = clearPayment ? '' : v('aedReason');
+                if (status === 'تم' && (!paidFinal || paidFinal === '0')) paidFinal = v('aedAmount');
+                return {
+                    'اسم العميل': v('aedName'),
+                    'الهاتف': v('aedPhone'),
+                    'هاتف بديل': v('aedAlt'),
+                    'العنوان': v('aedAddress'),
+                    'المنتج': v('aedProduct'),
+                    'الزون': v('aedZone'),
+                    'الراسل': v('aedSender'),
+                    'المندوب': rep,
+                    'اليومية': v('aedDaily'),
+                    'المبلغ': v('aedAmount'),
+                    'الحالة': status,
+                    'سبب الحالة': reasonFinal,
+                    'المدفوع': paidFinal,
+                    'الشحن': v('aedShipping'),
+                    'عمولة المندوب': v('aedCommission') || null,
+                    'الصافي': computeAdminSafi(status, paidFinal, v('aedAmount'), v('aedShipping'))
+                };
+            }
+        }).then(async (result) => {
+            if (!result.isConfirmed || !result.value) return;
+            try {
+                const { error } = await supabaseClient
+                    .from(CONFIG.TABLES.SHIPMENTS)
+                    .update(result.value)
+                    .eq('id', s.id);
+                if (error) throw error;
+                Object.assign(s, result.value);
+                removeFavorite(String(s.id));
+                applyFilters();
+                Swal.fire({ icon: 'success', title: 'تم حفظ التعديلات', toast: true, position: 'top-end', showConfirmButton: false, timer: 1500 });
+            } catch (err) {
+                Swal.fire('خطأ', err.message, 'error');
+            }
+        });
+    }
+    window.openAdminShipmentEditor = openAdminShipmentEditor;
+
+    /* ===== إضافة شحنة (وضع «عرض كمدير» فقط) =====
+       زر «+» في الشريط العلوي بجانب زر العودة للوحة المدير (كلاهما خاصان بوضع المدير).
+       اليومية مقفولة على القيمة المحددة في فلتر «اليومية» (في سطر 401 يدخلها وضع المدير
+       من sessionStorage بنفس قيمة استعلام .eq('اليومية', ...)). */
+    async function _repGenerateShipmentCode(daily) {
+        /* نسخة حرفية من _generateHousingShipmentCode (housing-dashboard.html سطر 11892):
+           نفس الصيغة PREFIX('COD') + ts36 + rand4 + '001'، و5 محاولات مع فحص محلي
+           (allShipments) ثم فحص سيرفر، ومع fallback زمني فريد مضمون. */
+        const PREFIX = 'COD';
+        for (let attempt = 0; attempt < 5; attempt++) {
+            const ts = Date.now().toString(36).toUpperCase();
+            const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+            const code = PREFIX + ts + rand + '001';
+            let exists = false;
+            for (const s of allShipments) {
+                const sd = String(s['اليومية'] || '').trim();
+                const sc = String(s['كود الشحنة'] || s.order_id || '').trim();
+                if (sd && sd === daily && sc === code) { exists = true; break; }
+            }
+            if (!exists) {
+                try {
+                    const { data } = await supabaseClient
+                        .from(CONFIG.TABLES.SHIPMENTS)
+                        .select('id')
+                        .eq('كود الشحنة', code)
+                        .eq('اليومية', daily)
+                        .limit(1);
+                    if (!data || data.length === 0) return code;
+                } catch (e) { /* نعتمد على فحص السيرفر عند الحفظ */ }
+            }
+        }
+        /* فال باك زمني فريد مضمون */
+        return PREFIX + Date.now().toString(36).toUpperCase() +
+            Math.random().toString(36).substring(2, 8).toUpperCase() +
+            String(Date.now() % 1000000);
+    }
+
+    function _repAddStatusSubModal(statusSel) {
+        /* نسخة معزولة من نافذة السعر الفرعية (نظير _housingAddStatusSubModal):
+           «تم» تملأ المدفوع من المبلغ عند الفراغ؛ و«تعديل سعر/شحن» تطلب السعر الجديد
+           مع نفس التحقق «يرجى إدخال سعر صحيح»؛ والإلغاء يعيد الحالة السابقة. */
+        const newStatus = statusSel.value;
+        const prevStatus = statusSel.dataset.prev || '';
+        if (newStatus === 'تم') {
+            const amountEl = document.getElementById('addShipAmount');
+            const paidEl = document.getElementById('addShipPaid');
+            if (amountEl && paidEl && !paidEl.value.trim()) paidEl.value = amountEl.value;
+            statusSel.dataset.prev = newStatus;
+            return;
+        }
+        if (newStatus === 'تعديل سعر' || newStatus === 'شحن') {
+            const paidEl = document.getElementById('addShipPaid');
+            const currentPrice = paidEl ? paidEl.value.trim() : '';
+            if (!currentPrice || currentPrice === '0') {
+                Swal.fire({
+                    title: newStatus === 'تعديل سعر' ? 'تعديل سعر' : 'شحن',
+                    text: 'يرجى إدخال السعر الجديد',
+                    input: 'text',
+                    inputAttributes: { inputmode: 'numeric', dir: 'ltr' },
+                    showCancelButton: true,
+                    confirmButtonText: 'تأكيد',
+                    cancelButtonText: 'الغاء',
+                    inputValidator: (value) => {
+                        if (!value || value.trim() === '0' || isNaN(parseFloat(value))) {
+                            return 'يرجى إدخال سعر صحيح';
+                        }
+                    }
+                }).then(result => {
+                    if (result.isConfirmed && result.value) {
+                        if (paidEl) paidEl.value = result.value;
+                        statusSel.dataset.prev = newStatus;
+                    } else {
+                        for (let opt of statusSel.options) {
+                            if (opt.value === prevStatus) { opt.selected = true; break; }
+                        }
+                    }
+                });
+                return;
+            }
+        }
+        statusSel.dataset.prev = newStatus;
+    }
+
+    async function openAdminShipmentAdd() {
+        if (!adminViewMode) return;
+        const daily = ((document.getElementById('filterDaily') || {}).value || '').trim();
+        if (!daily) return Swal.fire('تنبيه', 'حدد اليومية أولاً من فلتر «اليومية» أعلاه', 'warning');
+        const escA = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const reqMark = '<span class="req-ast" style="color:#ef4444">*</span>';
+        const field = (id, label, val, mode, req) => '<div><label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-0.5">' + label + (req ? ' ' + reqMark : '') + '</label><input id="' + id + '" ' + (mode || '') + ' class="w-full p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm" value="' + escA(val) + '"></div>';
+        const statusList = ['', 'تم', 'قيد التوصيل', 'تعديل سعر', 'شحن', 'الغاء', 'مؤجل', 'مجاش'];
+        const statusOptions = statusList.map(st => '<option value="' + st + '"' + (st === '' ? ' selected' : '') + '>' + (st || '-') + '</option>').join('');
+        const pn = (x) => { const n = parseFloat(String(x == null ? '' : x).trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^0-9.-]+/g, '')); return isNaN(n) ? 0 : n; };
+        const computeAdminSafi = (status, paid, amount, shipping) => {
+            if (status === 'تعديل سعر') return String(pn(amount) - pn(paid));
+            if (status === 'تم') return String(pn(paid) - pn(shipping));
+            return String(pn(amount) - pn(shipping));
+        };
+
+        /* مناديب الحسابات الفعلية — نفس مسار housing fetchUsers لحالة admin:
+           invokeUsersAdminAction('admin_list_users') ثم فلترة role في [rep, مندوب فرعي] و approved */
+        let repOptions = '<option value=""></option>';
+        try {
+            const result = await invokeUsersAdminAction('admin_list_users', {}, currentUser);
+            const repNames = [];
+            ((result && result.users) || []).forEach(u => {
+                if (['rep', 'مندوب فرعي'].includes(u.role) && u.approved) {
+                    const name = String(u.username || u.full_name || u.phone || '').trim();
+                    if (name && !repNames.includes(name)) repNames.push(name);
+                }
+            });
+            repNames.sort((a, b) => a.localeCompare(b, 'ar'));
+            repOptions += repNames.map(n => '<option value="' + escA(n) + '">' + escA(n) + '</option>').join('');
+        } catch (e) { /* يبقى مندوب فارغًا */ }
+
+        const html = '<div class="grid grid-cols-2 gap-2 text-right" dir="rtl">'
+            + field('addShipCode', 'كود الشحنة (اختياري — يُولَّد تلقائيًا إن تُرك فارغًا)', '', 'dir="ltr"')
+            + field('addShipName', 'اسم العميل', '', '', true)
+            + field('addShipPhone', 'الهاتف', '')
+            + field('addShipAlt', 'هاتف بديل', '')
+            + field('addShipAddress', 'العنوان', '')
+            + field('addShipProduct', 'المنتج', '')
+            + field('addShipZone', 'الزون', '')
+            + field('addShipSender', 'الراسل', '', '', true)
+            + '<div><label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-0.5">المندوب</label><select id="addShipRep" class="w-full p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm">' + repOptions + '</select></div>'
+            + field('addShipDaily', 'اليومية (مقفولة على المعروض)', daily, 'readonly dir="ltr" style="text-align:end"', true)
+            + '<div><label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block mb-0.5">الحالة ' + reqMark + '</label><select id="addShipStatus" class="w-full p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm">' + statusOptions + '</select></div>'
+            + field('addShipAmount', 'المبلغ', '', 'inputmode="numeric" dir="ltr" style="text-align:end"', true)
+            + field('addShipShipping', 'الشحن', '', 'inputmode="numeric" dir="ltr" style="text-align:end"', true)
+            + field('addShipCommission', 'عمولة المندوب', '', 'inputmode="numeric" dir="ltr" style="text-align:end"', true)
+            + '<input type="hidden" id="addShipPaid" value="">'
+            + '</div>';
+
+        Swal.fire({
+            title: 'إضافة شحنة جديدة',
+            html: html,
+            width: 640,
+            showCancelButton: true,
+            confirmButtonText: 'إضافة',
+            cancelButtonText: 'الغاء',
+            confirmButtonColor: '#7c3aed',
+            didOpen: () => {
+                const st = document.getElementById('addShipStatus');
+                if (st) st.addEventListener('change', () => _repAddStatusSubModal(st));
+            },
+            preConfirm: async () => {
+                const v = (id) => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
+                const name = v('addShipName');
+                const dailyVal = v('addShipDaily');
+                const status = v('addShipStatus');
+                let paid = v('addShipPaid');
+                const amount = v('addShipAmount');
+                const shipping = v('addShipShipping');
+                const sender = v('addShipSender');
+                const commission = v('addShipCommission');
+                if (!name) { Swal.showValidationMessage('يرجى إدخال اسم العميل'); return false; }
+                if (!dailyVal) { Swal.showValidationMessage('اليومية غير محددة'); return false; }
+                if ((status === 'تعديل سعر' || status === 'شحن') && (!paid || paid === '0' || isNaN(parseFloat(paid)))) {
+                    Swal.showValidationMessage('يرجى إدخال المدفوع (السعر) بقيمة صحيحة لهذه الحالة');
+                    return false;
+                }
+                if (sender === '') { Swal.showValidationMessage('يرجى إدخال الراسل'); return false; }
+                if (status === '') { Swal.showValidationMessage('يرجى اختيار الحالة'); return false; }
+                if (amount === '') { Swal.showValidationMessage('يرجى إدخال المبلغ (يمكن أن يكون 0)'); return false; }
+                if (shipping === '') { Swal.showValidationMessage('يرجى إدخال الشحن (يمكن أن يكون 0)'); return false; }
+                if (commission === '') { Swal.showValidationMessage('يرجى إدخال عمولة المندوب (يمكن أن تكون 0)'); return false; }
+                const paidFinal = status === 'تم' && (!paid || paid === '0') ? amount : paid;
+                let code = v('addShipCode');
+                if (!code) code = await _repGenerateShipmentCode(dailyVal);
+
+                /* فحص تكرار (كود+اليومية) قبل الإدراج */
+                const dupCheck = await supabaseClient
+                    .from(CONFIG.TABLES.SHIPMENTS)
+                    .select('id')
+                    .eq('كود الشحنة', code)
+                    .eq('اليومية', dailyVal)
+                    .limit(1);
+                if (dupCheck.error) {
+                    Swal.showValidationMessage('تعذر التحقق من الكود: ' + dupCheck.error.message);
+                    return false;
+                }
+                if (dupCheck.data && dupCheck.data.length) {
+                    Swal.showValidationMessage('الكود "' + code + '" مُستخدم بالفعل ضمن يومية "' + dailyVal + '"' + (v('addShipCode') ? '' : ' — اضغط «توليد كود»'));
+                    return false;
+                }
+
+                const safiValue = computeAdminSafi(status, paidFinal, amount, shipping);
+                const basePayload = {
+                    'اسم العميل': name,
+                    'الهاتف': v('addShipPhone'),
+                    'هاتف بديل': v('addShipAlt'),
+                    'العنوان': v('addShipAddress'),
+                    'المنتج': v('addShipProduct'),
+                    'الزون': v('addShipZone'),
+                    'الراسل': v('addShipSender'),
+                    'المندوب': v('addShipRep'),
+                    'اليومية': dailyVal,
+                    'المبلغ': amount,
+                    'المدفوع': paidFinal,
+                    'الشحن': shipping,
+                    'عمولة المندوب': v('addShipCommission'),
+                    'الحالة': status,
+                    'الصافي': safiValue,
+                    'كود الشحنة': code,
+                    'الموظف': (currentUser && (currentUser.full_name || currentUser.username)) || 'المدير'
+                };
+                const payload = {};
+                Object.keys(basePayload).forEach(k => {
+                    const bv = basePayload[k];
+                    if (bv != null && String(bv).trim() !== '') payload[k] = bv;
+                });
+
+                const insRes = await supabaseClient
+                    .from(CONFIG.TABLES.SHIPMENTS)
+                    .insert([payload])
+                    .select();
+                const { data, error } = insRes || {};
+                if (error) {
+                    const msg = String(error.message || error.details || '');
+                    if (error.code === '23505' || msg.includes('duplicate key value violates unique constraint') || msg.includes('already exists')) {
+                        Swal.showValidationMessage('الكود "' + code + '" مُستخدم بالفعل ضمن يومية "' + dailyVal + '"' + (v('addShipCode') ? '' : ' — اضغط «توليد كود»'));
+                    } else {
+                        Swal.showValidationMessage('فشل الإضافة: ' + (error.message || String(error)));
+                    }
+                    return false;
+                }
+                return { row: (data && data[0]) || Object.assign({}, payload), code: code, daily: dailyVal };
+            }
+        }).then(result => {
+            if (!result.isConfirmed || !result.value) return;
+            const { row, code, daily } = result.value;
+            allShipments.push(row);
+            applyFilters();
+            Swal.fire({
+                icon: 'success',
+                title: 'تمت الإضافة',
+                html: 'تمت إضافة شحنة بكود <b dir="ltr">' + escA(code) + '</b> ضمن يومية <b>' + escA(daily) + '</b>',
+                confirmButtonText: 'حسناً'
+            });
+        });
+    }
+    window.openAdminShipmentAdd = openAdminShipmentAdd;
+
+    function doUpdateShipment(idx, payload) {
+        const shipment = filteredShipments[idx];
+        if (!shipment) return;
+        if (isArchivedShipment(shipment)) return Swal.fire('غير مسموح', 'لا يمكن تعديل شحنة مؤرشفة', 'warning');
+        if (isRepLockedShipment(shipment)) return Swal.fire('غير مسموح', 'لا يمكن تعديل شحنة حالتها تم أو تعديل سعر أو شحن', 'warning');
+        const _srcStatus = (shipment['الحالة'] || '').trim();
+        const _newStatus = payload['الحالة'];
+        if (['تم', 'تم التسليم', 'تعديل سعر', 'شحن'].includes(_srcStatus) && _newStatus !== _srcStatus) {
+            const merged = Object.assign({}, payload);
+            merged['المدفوع'] = null;
+            if (payload['سبب الحالة'] === undefined) merged['سبب الحالة'] = '';
+            payload = merged;
+        }
+        supabaseClient
+            .from(CONFIG.TABLES.SHIPMENTS)
+            .update(payload)
+            .eq('id', shipment.id)
+            .then(({ error }) => {
+                if (error) return Swal.fire('خطأ', error.message, 'error');
+                Object.assign(shipment, payload);
+                removeFavorite(String(shipment.id));
+                applyFilters();
+                if (Swal.isVisible()) Swal.close();
+                Swal.fire({ icon: 'success', title: 'تم تحديث الحالة', toast: true, position: 'top-end', showConfirmButton: false, timer: 1500 });
+            });
+    }
+
+    function formatPhoneForCall(phone) {
+        const digits = phone.replace(/[^0-9]/g,'');
+        if (digits.startsWith('20')) return '+' + digits;
+        if (digits.startsWith('0')) return '+20' + digits.slice(1);
+        return '+20' + digits;
+    }
+    function showPhonesDialog(phone1, phone2) {
+        const phones = [phone1, phone2].filter(Boolean);
+        if (!phones.length) return;
+        if (phones.length === 1) { window.location.href = 'tel:' + formatPhoneForCall(phones[0]); return; }
+        Swal.fire({
+            title: 'اختر رقم للاتصال',
+            html: `<div class="grid grid-cols-1 gap-2">${phones.map((p, i) => `
+                <a href="tel:${formatPhoneForCall(p)}" class="block p-4 rounded-xl border-2 text-center font-bold text-lg no-underline ${i === 0 ? 'popup-opt-herb' : 'popup-opt-air'}">
+                    <i class="fas fa-phone ml-2"></i>${p}
+                </a>`).join('')}</div>`,
+            showCancelButton: true,
+            cancelButtonText: 'الغاء',
+            showConfirmButton: false
+        });
+    }
+
+    function formatPhoneForWA(phone) {
+        const digits = phone.replace(/[^0-9]/g,'');
+        if (digits.startsWith('20')) return digits;
+        if (digits.startsWith('0')) return '20' + digits.slice(1);
+        return '20' + digits;
+    }
+    function openWA(phone, msg) {
+        const num = formatPhoneForWA(phone);
+        const url = `https://api.whatsapp.com/send?phone=${num}&text=${msg}`;
+        Swal.fire({
+            title: 'اختر نوع الواتساب',
+            html: `<div class="grid grid-cols-2 gap-2">
+                <a href="${url}" target="_blank" rel="noopener" class="block p-4 rounded-xl border-2 text-center font-bold no-underline popup-opt-herb" onclick="Swal.close()">
+                    <i class="fab fa-whatsapp text-2xl mb-1"></i><br>واتساب عادي
+                </a>
+                <a href="${url}" target="_blank" rel="noopener" class="block p-4 rounded-xl border-2 text-center font-bold no-underline popup-opt-lavender" onclick="Swal.close()">
+                    <i class="fab fa-whatsapp text-2xl mb-1"></i><br>واتساب أعمال
+                </a>
+            </div>`,
+            showCancelButton: true,
+            cancelButtonText: 'الغاء',
+            showConfirmButton: false
+        });
+    }
+    function showWhatsAppDialog(idx) {
+        const s = filteredShipments[idx];
+        if (!s) return;
+        const msg = encodeURIComponent(
+            `🧾 كود الشحنة: ${s['كود الشحنة'] || '-'}\n` +
+            `👤 العميل: ${s['اسم العميل'] || '-'}\n` +
+            `📞 الهاتف: ${s['الهاتف'] || ''}${s['هاتف بديل'] ? ' / ' + s['هاتف بديل'] : ''}\n` +
+            `📍 العنوان: ${s['العنوان'] || '-'}\n` +
+            `📦 الزون: ${s['الزون'] || '-'}\n` +
+            `💰 المبلغ: ${s['المبلغ'] || '0'} ج\n` +
+            `📋 الحالة: ${s['الحالة'] || '-'}\n` +
+            `🏢 الراسل: ${s['الراسل'] || '-'}`
+        );
+        const phones = [s['الهاتف'] || '', s['هاتف بديل'] || ''].filter(Boolean);
+        if (!phones.length) return;
+        if (phones.length === 1) {
+            const num = formatPhoneForWA(phones[0]);
+            window.open(`https://api.whatsapp.com/send?phone=${num}&text=${msg}`, '_blank');
+            return;
+        }
+        Swal.fire({
+            title: 'اختر رقم لإرسال الواتساب',
+            html: `<div class="grid grid-cols-1 gap-2">${phones.map((p, i) => {
+                const num = formatPhoneForWA(p);
+                return `<a href="https://api.whatsapp.com/send?phone=${num}&text=${msg}" target="_blank" rel="noopener" class="block p-4 rounded-xl border-2 text-center font-bold text-lg no-underline cursor-pointer ${i === 0 ? 'popup-opt-herb' : 'popup-opt-lavender'}" onclick="Swal.close()">
+                    <i class="fab fa-whatsapp ml-2"></i>${p}
+                </a>`;
+            }).join('')}</div>`,
+            showCancelButton: true,
+            cancelButtonText: 'الغاء',
+            showConfirmButton: false
+        });
+    }
+
+    function showPostponeDialog(idx) {
+        const shipment = filteredShipments[idx];
+        if (!shipment) return;
+        if (isArchivedShipment(shipment)) return Swal.fire('غير مسموح', 'لا يمكن تعديل شحنة مؤرشفة', 'warning');
+        if (isRepLockedShipment(shipment)) return Swal.fire('غير مسموح', 'لا يمكن تعديل شحنة حالتها تم أو تعديل سعر أو شحن', 'warning');
+        const opts = ['مؤجل غداً', 'مؤجل الأحد أو الاثنين', 'مؤجل الاربع أو الخميس أو الجمعه'];
+        const postponeColors = ['popup-opt-sun', 'popup-opt-peach', 'popup-opt-gold'];
+        Swal.fire({
+            title: 'اختر سبب التأجيل',
+            html: `<div class="grid grid-cols-1 gap-2">${opts.map((o, i) => `
+                <div class="p-3 rounded-xl border-2 cursor-pointer text-center font-bold text-sm ${postponeColors[i]}" onclick="Swal.close();doUpdateShipment(${idx},{'الحالة':'مؤجل','سبب الحالة':'${o}'})">
+                    ⏰ ${o}
+                </div>`).join('')}</div>`,
+            showCancelButton: true,
+            cancelButtonText: 'الغاء',
+            showConfirmButton: false
+        });
+    }
+
+    function showRejectDialog(idx) {
+        const shipment = filteredShipments[idx];
+        if (!shipment) return;
+        if (isArchivedShipment(shipment)) return Swal.fire('غير مسموح', 'لا يمكن تعديل شحنة مؤرشفة', 'warning');
+        if (isRepLockedShipment(shipment)) return Swal.fire('غير مسموح', 'لا يمكن تعديل شحنة حالتها تم أو تعديل سعر أو شحن', 'warning');
+        const opts = [
+            'العميل طلب الالغاء','العميل مسافر',
+            'المنطقه خارج نطاق التوصيل','العنوان غير صحيح',
+            'المنتج غير مطابق','المنتج تالف',
+            'تهرب بعد التنسيق','رقم الموبيل او الواتساب غير صحيح'
+        ];
+        const rejectColors = [
+            'popup-opt-blush','popup-opt-peach','popup-opt-sun','popup-opt-air',
+            'popup-opt-lavender','popup-opt-petal','popup-opt-mist','popup-opt-gold'
+        ];
+        Swal.fire({
+            title: 'اختر سبب الرفض',
+            html: `
+                <div class="grid grid-cols-1 gap-1.5">
+                    ${opts.map((o, i) => `
+                        <div class="p-2.5 rounded-xl border-2 cursor-pointer text-center font-bold text-sm ${rejectColors[i]}" onclick="Swal.close();doUpdateShipment(${idx},{'الحالة':'الغاء','سبب الحالة':'${o}'})">
+                            ❌ ${o}
+                        </div>`).join('')}
+                    <hr class="my-2 opacity-20">
+                    <input type="text" id="customRejectReason" class="w-full p-2.5 rounded-xl border-2 text-sm text-center font-bold border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 outline-none focus:ring-2 focus:ring-indigo-400" placeholder="اكتب سبب آخر..." oninput="document.getElementById('customRejectBtn').style.display=this.value.trim()?'':'none'">
+                    <div id="customRejectBtn" class="p-2.5 rounded-xl border-2 cursor-pointer text-center font-bold text-sm border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-300" style="display:none" onclick="var v=document.getElementById('customRejectReason').value.trim();if(v){Swal.close();doUpdateShipment(${idx},{'الحالة':'الغاء','سبب الحالة':v})}">
+                        ✏️ <span id="customRejectLabel">استخدام السبب المدخل</span>
+                    </div>
+                </div>
+            `,
+            showCancelButton: true,
+            cancelButtonText: 'الغاء',
+            showConfirmButton: false
+        });
+    }
+
+    setInterval(async () => {
+        const dailyHere = adminViewMode ? document.getElementById('filterDaily').value : '';
+        if (adminViewMode && !dailyHere) return;
+        let q = supabaseClient
+            .from(CONFIG.TABLES.SHIPMENTS)
+            .select('id,الحالة,اسم العميل,كود الشحنة');
+        q = adminViewMode ? q.eq('اليومية', dailyHere) : q.eq('المندوب', repDisplayName);
+        const { data } = await q;
+        if (data) {
+            const oldShipments = allShipments;
+            allShipments = data;
+            checkNotifications(false);
+            allShipments = oldShipments;
+        }
+    }, 60000);
+
+    // Init toggle button icon
+    const toggleBtn = document.getElementById('toggleActionsBtn');
+    if (toggleBtn) toggleBtn.innerHTML = '<i class="fas ' + (actionsHidden ? 'fa-eye' : 'fa-eye-slash') + '"></i>';
+
+    initAdminRepChip();
+    loadShipments();
+</script>
+<script src="assets/js/app-update.js?v=1"></script>
+</body>
+</html>
