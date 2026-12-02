@@ -182,9 +182,9 @@
         // Permissions check: المدير فقط (الجلسة والدور من قاعدة البيانات)
         (async function guardAdmin() {
             try {
-                const ses = await supabaseClient.auth.getSession();
-                if (!ses.data || !ses.data.session) { window.location.replace('index.html'); return; }
-                const p = await supabaseClient.from(CONFIG.TABLES.USERS).select('role,approved').eq('id', ses.data.session.user.id).maybeSingle();
+                const uid = await halkSessionUid();
+                if (!uid) { window.location.replace('index.html'); return; }
+                const p = await supabaseClient.from(CONFIG.TABLES.USERS).select('role,approved').eq('id', uid).maybeSingle();
                 if (!p.data || !p.data.approved || p.data.role !== 'admin') window.location.replace('index.html');
             } catch (e) { window.location.replace('index.html'); }
         })();
@@ -599,6 +599,18 @@
             });
         };
 
+        /* وضع التضمين داخل تبويب: الثيم يتبع التطبيق، وزر الرجوع/الثيم مخفيان */
+        function setZoneTheme(t) {
+            const dark = t === 'dark';
+            document.body.classList.toggle('dark', dark);
+            const ic = document.getElementById('themeIcon'); if (ic) ic.className = dark ? 'fas fa-sun text-xl' : 'fas fa-moon text-xl';
+        }
+        if (HALK_EMBED) {
+            const st = document.createElement('style');
+            st.textContent = 'a[href="index.html"], button[onclick="toggleTheme()"] { display: none !important; }';
+            document.head.appendChild(st);
+        }
+
         function toggleTheme() {
             const body = document.body;
             const icon = document.getElementById('themeIcon');
@@ -611,6 +623,8 @@
             document.body.classList.add('dark');
             document.getElementById('themeIcon').className = 'fas fa-sun text-xl';
         }
+
+        if (HALK_EMBED) { try { setZoneTheme(window.parent.zoneBridge.theme()); } catch (e) {} }
 
         // Initialize MAP
         document.addEventListener('DOMContentLoaded', initMap);

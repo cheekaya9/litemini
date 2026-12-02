@@ -19,6 +19,9 @@ h1{font-size:18px;margin:0;flex:1}
 .nm{font-weight:700}.sub{color:var(--mut);font-size:13px;margin-top:2px}
 .empty{text-align:center;color:var(--mut);padding:40px 16px;line-height:1.8}
 .in{color:#16a34a}.out{color:#2563eb}.miss{color:#dc2626}
+body.embed header{display:none}
+:root[data-t="dark"]{--bg:#0b1220;--card:#111b2e;--tx:#e5e7eb;--mut:#94a3b8;--bd:#1e293b}
+:root[data-t="light"]{--bg:#f1f5f9;--card:#fff;--tx:#0f172a;--mut:#64748b;--bd:#e2e8f0}
 </style>
 </head>
 <body>
@@ -31,6 +34,8 @@ h1{font-size:18px;margin:0;flex:1}
 <div id="list"></div>
 <script src="assets/js/shipment-config.js"></script>
 <script>
+function setZoneTheme(t){document.documentElement.setAttribute('data-t',t==='dark'?'dark':'light')}
+if(HALK_EMBED){document.body.classList.add('embed');try{setZoneTheme(window.parent.zoneBridge.theme())}catch(e){}}
 var T={incoming:['↙','in','واردة'],outgoing:['↗','out','صادرة'],missed:['✖','miss','فائتة'],rejected:['⊘','miss','مرفوضة'],other:['•','','أخرى']};
 var user={};try{user=JSON.parse(localStorage.getItem('user')||'null')||{}}catch(e){}
 var N=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.HalkNative;
@@ -59,8 +64,7 @@ async function load(){
       rows=(r.calls||[]);
     }else{
       var sb=getSharedSupabaseClient();
-      var ses=await sb.auth.getSession();
-      if(!ses.data||!ses.data.session){location.replace('index.html');return}
+      if(!(await halkSessionUid())){location.replace('index.html');return}
       var since=new Date(Date.now()-days*86400000).toISOString();
       var res=await sb.from('call_logs').select('*').gte('call_time',since).order('call_time',{ascending:false}).limit(1000);
       if(res.error)throw res.error;

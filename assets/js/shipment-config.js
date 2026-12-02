@@ -57,9 +57,30 @@ function _halkWrapBuilder(qb) {
     return proxy;
 }
 
+/* وضع التضمين: الصفحة مفتوحة داخل تبويب في التطبيق الرئيسي (iframe بنفس النطاق) — تأخذ رمز الدخول المؤقت منه فقط، ولا تنسخ رمز التجديد */
+var HALK_EMBED = (function () { try { return window.parent !== window && !!window.parent.zoneBridge && /[?&]embed=1/.test(location.search); } catch (e) { return false; } })();
+async function halkEmbedSession() { try { return await window.parent.zoneBridge.session(); } catch (e) { return null; } }
+/* معرّف المستخدم الحالي (أو null لو لا جلسة) */
+async function halkSessionUid() {
+    if (HALK_EMBED) { var s = await halkEmbedSession(); return s ? s.uid : null; }
+    var r = await getSharedSupabaseClient().auth.getSession();
+    return (r.data && r.data.session) ? r.data.session.user.id : null;
+}
+
 var _sharedSupabaseClient = null;
 function getSharedSupabaseClient() {
     if (!window.supabase) throw new Error('مكتبة قواعد البيانات غير متوفرة.');
+    if (!_sharedSupabaseClient && HALK_EMBED) {
+        _sharedSupabaseClient = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY, {
+            auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+            global: { fetch: async function (url, opts) {
+                var s = await halkEmbedSession();
+                var h = new Headers((opts && opts.headers) || {});
+                if (s && s.access_token) h.set('Authorization', 'Bearer ' + s.access_token);
+                return fetch(url, Object.assign({}, opts, { headers: h }));
+            } }
+        });
+    }
     if (!_sharedSupabaseClient) {
         var c = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY, {
             auth: { storageKey: CONFIG.AUTH_STORAGE_KEY, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
