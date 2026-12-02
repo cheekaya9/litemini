@@ -58,3 +58,25 @@ create policy "loc insert" on public.rep_locations for insert to authenticated
 drop policy if exists "loc delete" on public.rep_locations;
 create policy "loc delete" on public.rep_locations for delete to authenticated
   using ( my_role() = 'admin' );
+
+-- فرض اسم المندوب الحقيقي عند حفظ أي موقع (يمنع تزوير الاسم)
+create or replace function public.rep_locations_fill() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is not null then
+    select username into new.rep_name from profiles where id = auth.uid();
+  end if;
+  return new;
+end $$;
+revoke execute on function public.rep_locations_fill() from public, anon, authenticated;
+drop trigger if exists rep_locations_fill_t on public.rep_locations;
+create trigger rep_locations_fill_t before insert on public.rep_locations for each row execute function public.rep_locations_fill();
+
+-- حذف مواقع المناديب الأقدم من 20 يومًا تلقائيًا (يوميًا 03:15 UTC)
+create extension if not exists pg_cron;
+create or replace function public.cleanup_rep_locations() returns void
+language sql security definer set search_path = public as $$
+  delete from public.rep_locations where "timestamp" < now() - interval '20 days';
+$$;
+revoke execute on function public.cleanup_rep_locations() from public, anon, authenticated;
+select cron.schedule('cleanup-rep-locations', '15 3 * * *', 'select public.cleanup_rep_locations()');
