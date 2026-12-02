@@ -245,7 +245,7 @@
                 let repIds = null;
                 try {
                     const pr = await supabaseClient.from(CONFIG.TABLES.USERS).select('id,username,role').eq('role', 'rep');
-                    if (!pr.error && pr.data) { repIds = new Set(); pr.data.forEach(u => { repNames[u.id] = u.username; repIds.add(String(u.id)); }); }
+                    if (!pr.error && Array.isArray(pr.data)) { const ids = new Set(); pr.data.forEach(u => { repNames[u.id] = u.username; ids.add(String(u.id)); }); repIds = ids; }
                 } catch (nameErr) { console.warn('rep names:', nameErr); }
                 try {
                     // مندوب آخر موقع له أقدم من آخر 1000 تسجيل (مثلاً أوفلاين من فترة) مش هيظهر فوق، فنجيبه لوحده
