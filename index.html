@@ -30,9 +30,12 @@
             transition: background 0.2s, color 0.2s; margin: 0; padding: 20px;
         }
 
-        .main-container { max-width: 1600px; margin: 0 auto; }
-        .app-layout { display: flex; gap: 0.5rem; align-items: flex-start; position: relative; }
-        .app-main-content { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+        .main-container { max-width: none; width: 100%; margin: 0 auto; }
+        .app-layout {
+            display: flex; gap: 0.5rem; align-items: stretch; position: relative;
+            height: calc(100vh - 40px); height: calc(100dvh - 40px); min-height: 520px;
+        }
+        .app-main-content { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.5rem; min-height: 0; }
 
         /* Professional Stats Cards */
         .toolbar-card {
@@ -107,10 +110,11 @@
         .card-duplicate .toolbar-stat-icon { color: #64748b; background: rgba(100,116,139,0.1); }
 
         /* Compressed Table Styles */
-        .shipments-table-wrapper { flex: 1; min-width: 0; background: #ffffff; border-radius: 20px; border: 1px solid #e2e8f0; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 8px 20px rgba(0,0,0,0.03); contain: layout style; }
+        .shipments-table-wrapper { flex: 1; min-width: 0; min-height: 0; background: #ffffff; border-radius: 20px; border: 1px solid #e2e8f0; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 8px 20px rgba(0,0,0,0.03); contain: layout style; }
         .table-top-controls { padding: 0.5rem; border-bottom: 1px solid #e2e8f0; display: flex; gap: 0.5rem; align-items: center; }
-        .table-scroll-viewport { flex: 1; overflow-y: scroll; overflow-x: auto; max-height: 65vh; min-height: 200px; }
-        .table-resize-handle { height: 6px; cursor: row-resize; background: transparent; position: relative; flex-shrink: 0; }
+        .table-scroll-viewport { flex: 1; overflow-y: scroll; overflow-x: auto; max-height: none; min-height: 160px; }
+        /* الجدول يتمدد تلقائيًا ليملأ الشاشة، لذلك أُخفي مقبض الارتفاع القديم */
+        .table-resize-handle { display: none; height: 6px; cursor: row-resize; background: transparent; position: relative; flex-shrink: 0; }
         .table-resize-handle::after { content: ''; position: absolute; left: 50%; transform: translateX(-50%); top: 2px; width: 40px; height: 2px; background: #cbd5e1; border-radius: 2px; }
         .table-resize-handle:hover::after { background: var(--primary); }
         .table-resize-handle:active::after { background: var(--primary); }
@@ -149,6 +153,8 @@
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
             border: 1px solid var(--primary) !important;
+            left: 50%;
+            transform: translateX(-50%);
             transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s;
         }
         #bulkActionBar .input-group-text, #bulkActionBar .form-control {
@@ -164,6 +170,35 @@
             margin-bottom: 4px;
             transform: none !important;
         }
+        .bulk-rep-wrap { position: relative; flex: 1 1 240px; max-width: 280px; min-width: 200px; }
+        .bulk-rep-wrap .input-group { width: 100%; }
+        .bulk-rep-suggest {
+            position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 2200;
+            width: max(100%, 250px); max-height: 260px; overflow-y: auto;
+            background: #fff; color: #0f172a; border: 1px solid #cbd5e1;
+            border-radius: 14px; box-shadow: 0 14px 34px rgba(15,23,42,.22);
+            padding: 5px; direction: rtl; text-align: right;
+        }
+        .bulk-rep-opt {
+            display: flex; align-items: center; gap: 8px; width: 100%;
+            border: 0; background: transparent; color: #0f172a;
+            font-family: inherit; font-size: .8rem; text-align: right;
+            padding: 7px 10px; border-radius: 9px; cursor: pointer;
+        }
+        .bulk-rep-opt:hover, .bulk-rep-opt.hl { background: rgba(37,99,235,.09); }
+        .bulk-rep-opt .rep-ico { color: #2563eb; font-size: .72rem; width: 14px; text-align: center; }
+        .bulk-rep-opt.add-rep {
+            color: #0f766e; font-weight: 800;
+            border-bottom: 1px solid #e2e8f0; border-radius: 9px 9px 0 0; margin-bottom: 4px;
+        }
+        .bulk-rep-opt.add-rep .rep-ico { color: #0d9488; }
+        .bulk-rep-empty { padding: 9px 10px; font-size: .75rem; color: #64748b; text-align: center; }
+        body[data-bs-theme="dark"] .bulk-rep-suggest { background: #1e293b; color: #e2e8f0; border-color: #475569; }
+        body[data-bs-theme="dark"] .bulk-rep-opt { color: #e2e8f0; }
+        body[data-bs-theme="dark"] .bulk-rep-opt:hover, body[data-bs-theme="dark"] .bulk-rep-opt.hl { background: rgba(96,165,250,.14); }
+        body[data-bs-theme="dark"] .bulk-rep-opt.add-rep { color: #5eead4; border-bottom-color: #334155; }
+        body[data-bs-theme="dark"] .bulk-rep-opt.add-rep .rep-ico { color: #2dd4bf; }
+        body[data-bs-theme="dark"] .bulk-rep-empty { color: #94a3b8; }
         .resizing { cursor: col-resize; }
         .btn-has-undo { color: var(--primary) !important; border-color: var(--primary) !important; }
         .data-table tr { transition: background-color 0.2s; }
@@ -319,10 +354,22 @@
 
         /* Other UI components */
         .app-layout > .sender-filter-sidebar { margin-top: 3.8rem; }
-        .sender-filter-sidebar { width: 260px; height: 75vh; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 24px; display: flex; flex-direction: column; flex-shrink: 0; position: relative; }
+        .sender-filter-sidebar { width: 260px; height: auto; min-height: 0; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 24px; display: flex; flex-direction: column; flex-shrink: 0; position: relative; }
         .sender-filter-sidebar.collapsed { width: 0 !important; min-width: 0 !important; border: none !important; padding: 0 !important; overflow: visible; }
         .sender-filter-sidebar .sidebar-content { display: flex; flex-direction: column; overflow: hidden; min-height: 0; flex: 1; }
         .sender-filter-sidebar.collapsed .sidebar-content { display: none; }
+        .sidebar-resize-handle {
+            height: 10px; flex-shrink: 0; cursor: row-resize;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .sidebar-resize-handle::after {
+            content: ''; width: 44px; height: 3px; border-radius: 3px;
+            background: #cbd5e1; transition: background 0.15s;
+        }
+        .sidebar-resize-handle:hover::after { background: var(--primary); }
+        .sender-filter-sidebar.collapsed .sidebar-resize-handle { display: none; }
+        body[data-bs-theme="dark"] .sidebar-resize-handle::after { background: #475569; }
+        body[data-bs-theme="dark"] .sidebar-resize-handle:hover::after { background: var(--primary); }
         .sidebar-toggle-btn {
             position: absolute; top: 50%; transform: translateY(-50%); z-index: 10;
             width: 28px; height: 28px; border-radius: 50%;
@@ -916,11 +963,11 @@
         .tab-btn { font-size: 0.8rem; font-weight: 700; padding: 0.35rem 1rem; border: 1px solid #e2e8f0; border-radius: 20px; background: transparent; color: #64748b; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
         .tab-btn:hover { background: #f1f5f9; }
         .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-        .shipments-section { display: block; }
+        .shipments-section { display: flex; flex-direction: column; flex: 1; min-height: 0; }
         .accounts-section { display: none; padding: 1rem 0; }
         .tab-bar.active .accounts-section { display: none; }
         .tab-bar:has(.tab-btn[data-tab="accounts"].active) ~ .shipments-section { display: none; }
-        .tab-bar:has(.tab-btn[data-tab="accounts"].active) ~ .accounts-section { display: block; }
+        .tab-bar:has(.tab-btn[data-tab="accounts"].active) ~ .accounts-section { display: block; flex: 1; min-height: 0; overflow-y: auto; }
         #logoutBtn { background: transparent; border: none; color: #ef4444; font-size: 0.75rem; cursor: pointer; padding: 4px 8px; border-radius: 8px; transition: background 0.2s; font-weight: 600; }
         #logoutBtn:hover { background: rgba(239,68,68,0.1); }
         /* Accounts table */
@@ -972,10 +1019,8 @@
         .acc-menu-sep { height: 1px; background: #e2e8f0; margin: 4px 6px; }
         .my-acc-card { position: relative; }
         .my-acc-x { position: absolute; top: 14px; left: 14px; width: 36px; height: 36px; padding: 0; }
-        /* Bulk action bar: one line on wide screens */
+        /* Bulk action bar: width/position are set dynamically so it stays centered inside the table */
         @media (min-width: 992px) {
-            #bulkActionBar { width: min(1240px, 97vw) !important; }
-            #bulkActionBar > div { flex-wrap: nowrap !important; }
             #bulkActionBar .d-md-block, #bulkActionBar .btn, #bulkActionBar .input-group { white-space: nowrap; }
             #bulkActionBar .input-group { flex: 0 1 auto; min-width: 0; }
         }
@@ -1345,6 +1390,24 @@
 .data-table th.col-rn{background:#e2e8f0;color:#64748b}
 :root[data-theme="dark"] .data-table th,body[data-bs-theme="dark"] .data-table th{background:color-mix(in srgb,#3b82f6 16%,#1e293b);color:#e2e8f0;border-bottom-color:#334155}
 :root[data-theme="dark"] .data-table th.col-rn,body[data-bs-theme="dark"] .data-table th.col-rn{background:#16264d;color:#94a3b8}
+/* وميض رأس العمود عند تفعيل فلتر — الوضع العادي */
+@keyframes colFilterFlashLight{
+  0%,100%{background-color:color-mix(in srgb,#1d4ed8 13%,#fff);box-shadow:0 2px 4px -1px rgba(0,0,0,.02),inset 0 -3px 0 rgba(37,99,235,.5)}
+  50%{background-color:color-mix(in srgb,#2563eb 34%,#fff);box-shadow:0 2px 4px -1px rgba(0,0,0,.02),inset 0 -3px 0 #2563eb}
+}
+/* وميض رأس العمود عند تفعيل فلتر — الوضع الداكن */
+@keyframes colFilterFlashDark{
+  0%,100%{background-color:color-mix(in srgb,#3b82f6 16%,#1e293b);box-shadow:0 4px 6px -1px rgba(0,0,0,.3),inset 0 -3px 0 rgba(96,165,250,.5)}
+  50%{background-color:color-mix(in srgb,#60a5fa 42%,#1e293b);box-shadow:0 4px 6px -1px rgba(0,0,0,.3),inset 0 -3px 0 #60a5fa}
+}
+.data-table th.col-std.col-filtered{animation:colFilterFlashLight 1.2s ease-in-out infinite}
+:root[data-theme="dark"] .data-table th.col-std.col-filtered,
+body[data-bs-theme="dark"] .data-table th.col-std.col-filtered{animation-name:colFilterFlashDark}
+@media (prefers-reduced-motion: reduce){
+  .data-table th.col-std.col-filtered{animation:none!important;background-color:color-mix(in srgb,#2563eb 30%,#fff)!important;box-shadow:inset 0 -3px 0 #2563eb!important}
+  :root[data-theme="dark"] .data-table th.col-std.col-filtered,
+  body[data-bs-theme="dark"] .data-table th.col-std.col-filtered{background-color:color-mix(in srgb,#60a5fa 38%,#1e293b)!important;box-shadow:inset 0 -3px 0 #60a5fa!important}
+}
 </style>
 </head>
 <body>
@@ -1653,15 +1716,10 @@
 </div>
 
 <div class="main-container">
-    <div class="app-layout d-flex gap-2 position-relative" style="align-items:flex-start">
+    <div class="app-layout d-flex gap-2 position-relative">
         <aside class="sender-filter-sidebar" id="filterSidebar">
             <button id="sidebarToggleBtn" class="sidebar-toggle-btn" title="طي القائمة الجانبية"><i class="fas fa-chevron-right"></i></button>
             <div class="sidebar-content">
-                <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
-                    <div class="d-flex align-items-center gap-2"><strong class="small">الفلاتر الجانبية</strong>
-                    <button id="sidebarColsBtn" class="btn btn-outline-secondary btn-sm rounded-circle d-flex align-items-center justify-content-center" style="width:30px;height:30px;padding:0" title="أعمدة الفلاتر الجانبية"><i class="fas fa-cog"></i></button></div>
-                    <span class="badge bg-primary rounded-pill" id="sidebarBadge">0</span>
-                </div>
                 <div class="p-2 border-bottom">
                     <button id="loadExcelBtn" class="btn btn-primary btn-sm rounded-pill w-100"><i class="fas fa-folder-open me-1"></i> فتح ملف</button>
                 </div>
@@ -1674,9 +1732,15 @@
                         <i class="fas fa-print me-1"></i> طباعة
                     </button>
                 </div>
+                <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center gap-2"><strong class="small">الفلاتر الجانبية</strong>
+                    <button id="sidebarColsBtn" class="btn btn-outline-secondary btn-sm rounded-circle d-flex align-items-center justify-content-center" style="width:30px;height:30px;padding:0" title="أعمدة الفلاتر الجانبية"><i class="fas fa-cog"></i></button></div>
+                    <span class="badge bg-primary rounded-pill" id="sidebarBadge">0</span>
+                </div>
                 <div class="p-2 border-bottom d-flex flex-wrap gap-1" id="sidebarTabs"></div>
                 <div id="sidebarPanels"></div>
             </div>
+            <div class="sidebar-resize-handle" id="sidebarResizeHandle" title="اسحب لتوسيع أو تصغير القائمة الجانبية"></div>
         </aside>
         <div class="app-main-content d-flex flex-column gap-2" id="mainContentArea" style="flex:1;min-width:0">
             <div class="tab-bar" id="tabBar" style="display:none">
@@ -1905,7 +1969,7 @@
 
 
     <!-- Bulk Action Bar -->
-    <div id="bulkActionBar" class="toolbar-card position-fixed bottom-0 start-50 translate-middle-x mb-4 shadow-lg" style="display: none; z-index: 2100; width: min(900px, 95%); min-height: auto; padding: 0.75rem 1.25rem; border: 1px solid var(--primary); border-radius: 1.5rem;">
+    <div id="bulkActionBar" class="toolbar-card position-fixed bottom-0 mb-4 shadow-lg" style="display: none; z-index: 2100; width: min(900px, 95%); min-height: auto; padding: 0.75rem 1.25rem; border: 1px solid var(--primary); border-radius: 1.5rem;">
         <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
             <div class="d-flex align-items-center gap-3">
                 <div class="d-flex align-items-center bg-primary text-white rounded-pill px-3 py-2 shadow-sm">
@@ -1920,13 +1984,16 @@
             
             <div class="d-flex gap-2 align-items-center flex-grow-1 justify-content-end">
                 <!-- Assign Representative Group -->
-                <div class="input-group input-group-sm rounded-pill overflow-hidden shadow-sm" style="max-width: 280px;">
-                    <span class="input-group-text border-0 bg-light"><i class="fas fa-user-tag text-primary"></i></span>
-                    <input type="text" id="bulkRepInput" class="form-control border-0 bg-light" placeholder="تعيين لمندوب..." list="bulkRepsList">
+                <div class="bulk-rep-wrap">
+                    <div class="input-group input-group-sm rounded-pill overflow-hidden shadow-sm">
+                        <span class="input-group-text border-0 bg-light"><i class="fas fa-user-tag text-primary"></i></span>
+                        <input type="text" id="bulkRepInput" class="form-control border-0 bg-light" placeholder="تعيين لمندوب..." autocomplete="off" role="combobox" aria-expanded="false" aria-controls="bulkRepSuggest">
+                        <button class="btn btn-primary px-3 border-0" onclick="bulkAssignRep()">
+                            تأكيد
+                        </button>
+                    </div>
+                    <div id="bulkRepSuggest" class="bulk-rep-suggest" style="display:none" role="listbox" aria-label="اقتراحات المندوبين"></div>
                     <datalist id="bulkRepsList"></datalist>
-                    <button class="btn btn-primary px-3 border-0" onclick="bulkAssignRep()">
-                        تأكيد
-                    </button>
                 </div>
 
                 <!-- Update Status Group -->
@@ -2051,6 +2118,34 @@
     </div>
 </div>
 
+<!-- Add Rep Account Modal (from bulk bar suggestions) -->
+<div id="addRepModalOverlay" class="account-modal-overlay">
+    <div class="account-modal-card">
+        <h4><i class="fas fa-user-plus text-primary me-1"></i> إضافة حساب مندوب</h4>
+        <div class="form-group">
+            <label>اسم المندوب</label>
+            <input type="text" id="addRepName" placeholder="اسم المندوب">
+        </div>
+        <div class="form-group">
+            <label>رقم الموبايل</label>
+            <input type="tel" id="addRepPhone" placeholder="رقم الموبايل" dir="ltr">
+        </div>
+        <div class="form-group">
+            <label>كلمة المرور</label>
+            <input type="password" id="addRepPassword" placeholder="كلمة المرور">
+        </div>
+        <div class="form-group">
+            <label>تأكيد كلمة المرور</label>
+            <input type="password" id="addRepPassword2" placeholder="تأكيد كلمة المرور">
+        </div>
+        <div id="addRepError" class="login-error"></div>
+        <div class="modal-actions">
+            <button class="btn btn-outline-secondary rounded-pill" onclick="closeAddRepModal()">إلغاء</button>
+            <button class="btn btn-primary rounded-pill" id="addRepSaveBtn" onclick="saveNewRep()">حفظ</button>
+        </div>
+    </div>
+</div>
+
 <script>
     // Error Logger (must be first to catch all errors)
     const errorLog = [];
@@ -2132,6 +2227,9 @@
     let actionHistory = [];
     let _pendingSyncFailures = new Set();
     let selectedIds = new Set();
+    let repAccountNames = []; // usernames of accounts with role = 'rep' only (source of bulk rep suggestions)
+    let _repAccountsFetchedAt = 0;
+    let _bulkRepSuggestIndex = -1;
     let _archiveFilter = 'active';
     let activeSenderFilter = []; let activeRepFilter = []; let activeStatusFilter = []; let activeClosingFilter = [];
     let activeSidebarFilters = {};
@@ -3572,6 +3670,20 @@
         if (selAll) selAll.checked = false;
     }
 
+    // Center the bulk bar horizontally inside the shipments table (never protrude outside it)
+    function positionBulkBar() {
+        const bar = document.getElementById('bulkActionBar');
+        if (!bar || bar.style.display === 'none') return;
+        const wrap = document.querySelector('#shipmentsSection .shipments-table-wrapper');
+        if (!wrap) return;
+        const rect = wrap.getBoundingClientRect();
+        if (!rect.width) return;
+        const inset = 12;
+        const width = Math.max(280, Math.min(rect.width - inset * 2, window.innerWidth - inset * 2));
+        bar.style.width = width + 'px';
+        bar.style.left = (rect.left + rect.width / 2) + 'px';
+    }
+
     function updateBulkBar() {
         const bar = document.getElementById('bulkActionBar');
         const badge = document.getElementById('selectedCountBadge');
@@ -3580,9 +3692,11 @@
         document.body.classList.toggle('sel-lock', count > 0);
         if (count > 0) {
             bar.style.display = 'block';
+            positionBulkBar();
             badge.innerText = count;
             populateBulkStatusMenu();
             populateBulkRepsMenu();
+            if (!repAccountNames.length && Date.now() - _repAccountsFetchedAt > 30000) loadRepAccountNames();
             populateBulkColumnMenu();
             updateArchiveBtnState();
         } else {
@@ -3590,11 +3704,17 @@
         }
     }
 
+    window.addEventListener('resize', positionBulkBar);
+    if (window.ResizeObserver) {
+        const bulkBarTableWrap = document.querySelector('#shipmentsSection .shipments-table-wrapper');
+        if (bulkBarTableWrap) new ResizeObserver(positionBulkBar).observe(bulkBarTableWrap);
+    }
+
     // ---- selection lock: with shipments selected, only the bulk bar / row checkboxes work ----
     document.addEventListener('click', function(ev) {
         if (!document.body.classList.contains('sel-lock')) return;
         var tg = ev.target; if (!tg || !tg.closest) return;
-        if (tg.closest('#bulkActionBar, .swal2-container, .row-checkbox, #selectAllCheckbox')) return;
+        if (tg.closest('#bulkActionBar, #bulkRepSuggest, #addRepModalOverlay, .account-modal-overlay, .swal2-container, .row-checkbox, #selectAllCheckbox')) return;
         if (!tg.closest('button, a, .tab-btn, [role="button"], select, summary, .toolbar-stat-card, label')) return;
         ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
         var bar = document.getElementById('bulkActionBar');
@@ -3602,7 +3722,8 @@
         Swal.fire({ toast: true, position: 'top', icon: 'info', title: 'ألغِ تحديد الشحنات أولاً (إلغاء الكل) للانتقال أو استخدام أزرار أخرى', showConfirmButton: false, timer: 2200 });
     }, true);
     document.addEventListener('keydown', function(ev) {
-        if (ev.key === 'Escape' && document.body.classList.contains('sel-lock') && !document.querySelector('.swal2-container')) clearSelection();
+        if (ev.key === 'Escape' && document.body.classList.contains('sel-lock') &&
+            !document.querySelector('.swal2-container') && !document.querySelector('.account-modal-overlay.show')) clearSelection();
     });
 
     function toggleBulkStatusMenu(e) {
@@ -3627,9 +3748,176 @@
     function populateBulkRepsMenu() {
         const list = document.getElementById('bulkRepsList');
         if (!list) return;
-        const reps = Array.from(new Set(fullDataset.map(r => normalize(r.rep)).filter(Boolean)));
-        list.innerHTML = reps.map(r => `<option value="${r}">`).join('');
+        // Only registered "rep" accounts from Account Management — names only, no labels.
+        list.innerHTML = repAccountNames.map(function(r) {
+            return '<option value="' + escapeHtml(r) + '">';
+        }).join('');
     }
+
+    // ---- bulk rep suggestions: registered rep accounts + "add rep" action ----
+    function renderBulkRepSuggest() {
+        var box = document.getElementById('bulkRepSuggest');
+        var inp = document.getElementById('bulkRepInput');
+        if (!box || !inp) return;
+        var q = normalize(inp.value).toLowerCase();
+        var names = repAccountNames.filter(function(n) {
+            return !q || n.toLowerCase().indexOf(q) !== -1;
+        });
+        var html = '<button type="button" class="bulk-rep-opt add-rep" data-action="add-rep">' +
+            '<span class="rep-ico"><i class="fas fa-plus"></i></span><span>إضافة مندوب</span></button>';
+        if (names.length) {
+            names.forEach(function(n) {
+                html += '<button type="button" class="bulk-rep-opt" data-name="' + escapeHtml(n) + '">' +
+                    '<span class="rep-ico"><i class="fas fa-user"></i></span><span>' + escapeHtml(n) + '</span></button>';
+            });
+        } else {
+            html += '<div class="bulk-rep-empty">' + (repAccountNames.length ? 'لا توجد حسابات مناديب مطابقة' : 'لا توجد حسابات مناديب بعد') + '</div>';
+        }
+        box.innerHTML = html;
+    }
+
+    function openBulkRepSuggest() {
+        var box = document.getElementById('bulkRepSuggest');
+        var inp = document.getElementById('bulkRepInput');
+        if (!box || !inp) return;
+        _bulkRepSuggestIndex = -1;
+        renderBulkRepSuggest();
+        box.style.display = 'block';
+        inp.setAttribute('aria-expanded', 'true');
+    }
+
+    function closeBulkRepSuggest() {
+        var box = document.getElementById('bulkRepSuggest');
+        var inp = document.getElementById('bulkRepInput');
+        if (!box) return;
+        box.style.display = 'none';
+        _bulkRepSuggestIndex = -1;
+        if (inp) inp.setAttribute('aria-expanded', 'false');
+    }
+
+    function pickBulkRep(name) {
+        var inp = document.getElementById('bulkRepInput');
+        if (inp) { inp.value = name; inp.focus(); }
+        closeBulkRepSuggest();
+    }
+
+    function moveBulkRepHighlight(delta) {
+        var box = document.getElementById('bulkRepSuggest');
+        if (!box) return;
+        var opts = Array.prototype.slice.call(box.querySelectorAll('.bulk-rep-opt'));
+        if (!opts.length) return;
+        opts.forEach(function(o) { o.classList.remove('hl'); });
+        _bulkRepSuggestIndex += delta;
+        if (_bulkRepSuggestIndex < 0) _bulkRepSuggestIndex = 0;
+        if (_bulkRepSuggestIndex > opts.length - 1) _bulkRepSuggestIndex = opts.length - 1;
+        opts[_bulkRepSuggestIndex].classList.add('hl');
+        if (opts[_bulkRepSuggestIndex].scrollIntoView) opts[_bulkRepSuggestIndex].scrollIntoView({ block: 'nearest' });
+    }
+
+    function openAddRepModal() {
+        closeBulkRepSuggest();
+        ['addRepName', 'addRepPhone', 'addRepPassword', 'addRepPassword2'].forEach(function(id) {
+            var el = document.getElementById(id);
+            if (el) el.value = '';
+        });
+        var err = document.getElementById('addRepError');
+        if (err) { err.textContent = ''; err.classList.remove('show'); }
+        var ov = document.getElementById('addRepModalOverlay');
+        if (ov) ov.classList.add('show');
+        setTimeout(function() {
+            var el = document.getElementById('addRepName');
+            if (el) el.focus();
+        }, 60);
+    }
+
+    function closeAddRepModal() {
+        var ov = document.getElementById('addRepModalOverlay');
+        if (ov) ov.classList.remove('show');
+    }
+
+    async function saveNewRep() {
+        var name = document.getElementById('addRepName').value.trim().replace(/\s+/g, ' ');
+        var phone = document.getElementById('addRepPhone').value.trim().replace(/\s+/g, '');
+        var pw = document.getElementById('addRepPassword').value;
+        var pw2 = document.getElementById('addRepPassword2').value;
+        var errBox = document.getElementById('addRepError');
+        function showErr(msg) {
+            if (errBox) { errBox.textContent = msg; errBox.classList.add('show'); }
+            return false;
+        }
+        if (errBox) { errBox.textContent = ''; errBox.classList.remove('show'); }
+        if (!name) return showErr('الرجاء إدخال اسم المندوب');
+        if (!phone) return showErr('الرجاء إدخال رقم الموبايل');
+        if (!/^[0-9+]{6,20}$/.test(phone)) return showErr('رقم الموبايل يجب أن يحتوي على أرقام فقط');
+        if (!pw) return showErr('الرجاء إدخال كلمة المرور');
+        if (pw.length < 8) return showErr('كلمة المرور يجب ألا تقل عن 8 أحرف');
+        if (pw !== pw2) return showErr('كلمتا المرور غير متطابقتين');
+        if (repAccountNames.some(function(n) { return normalize(n) === normalize(name); })) {
+            return showErr('يوجد حساب مندوب بهذا الاسم بالفعل');
+        }
+        var btn = document.getElementById('addRepSaveBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+        try {
+            var res = await fetch(SUPABASE_BASE + '/functions/v1/admin-users', {
+                method: 'POST', headers: SUPABASE_HEADERS,
+                body: JSON.stringify({
+                    action: 'create', username: name, phone: phone, password: pw,
+                    approved: true, role: 'rep', can_add: false, can_edit: false, can_delete: false
+                })
+            });
+            var out = await res.json().catch(function() { return {}; });
+            if (!res.ok) throw new Error(out.error || 'فشل إضافة حساب المندوب');
+            closeAddRepModal();
+            if (repAccountNames.indexOf(name) === -1) {
+                repAccountNames.push(name);
+                repAccountNames.sort(function(a, b) { return a.localeCompare(b, 'ar'); });
+            }
+            populateBulkRepsMenu();
+            var inp = document.getElementById('bulkRepInput');
+            if (inp) inp.value = name;
+            loadRepAccountNames();
+            if (document.getElementById('accountsTableBody')) fetchAccounts();
+            Swal.fire({ icon: 'success', title: 'تم', text: 'تم إضافة حساب المندوب', toast: true, position: 'top-end', showConfirmButton: false, timer: 2200 });
+        } catch (err) {
+            showErr(err.message || 'فشل إضافة حساب المندوب');
+        }
+        btn.disabled = false;
+        btn.innerHTML = 'حفظ';
+    }
+
+    (function setupBulkRepSuggest() {
+        var inp = document.getElementById('bulkRepInput');
+        var box = document.getElementById('bulkRepSuggest');
+        if (!inp || !box) return;
+        inp.addEventListener('focus', openBulkRepSuggest);
+        inp.addEventListener('click', openBulkRepSuggest);
+        inp.addEventListener('input', function() { _bulkRepSuggestIndex = -1; openBulkRepSuggest(); });
+        inp.addEventListener('keydown', function(e) {
+            if (box.style.display === 'none') {
+                if (e.key === 'ArrowDown') { e.preventDefault(); openBulkRepSuggest(); }
+                return;
+            }
+            if (e.key === 'ArrowDown') { e.preventDefault(); moveBulkRepHighlight(1); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); moveBulkRepHighlight(-1); }
+            else if (e.key === 'Escape') { e.preventDefault(); closeBulkRepSuggest(); }
+            else if (e.key === 'Enter') {
+                var hl = box.querySelector('.bulk-rep-opt.hl');
+                if (hl) { e.preventDefault(); hl.click(); }
+            }
+        });
+        inp.addEventListener('blur', function() { setTimeout(closeBulkRepSuggest, 150); });
+        box.addEventListener('mousedown', function(e) {
+            var opt = e.target.closest ? e.target.closest('.bulk-rep-opt') : null;
+            if (!opt) return;
+            e.preventDefault();
+            if (opt.dataset.action === 'add-rep') openAddRepModal();
+            else pickBulkRep(opt.dataset.name);
+        });
+        document.addEventListener('mousedown', function(e) {
+            if (!e.target.closest || !e.target.closest('.bulk-rep-wrap')) closeBulkRepSuggest();
+        });
+    })();
 
     function populateBulkColumnMenu() {
         const select = document.getElementById('bulkColumnSelect');
@@ -6028,6 +6316,57 @@
         });
     })();
 
+    // Sidebar height resize handle (extend / shrink downwards like the table)
+    (function() {
+        const handle = document.getElementById('sidebarResizeHandle');
+        const sidebar = document.getElementById('filterSidebar');
+        const layout = document.querySelector('.app-layout');
+        if (!handle || !sidebar || !layout) return;
+
+        const MIN_H = 240;
+
+        function maxAllowedHeight() {
+            const mt = parseFloat(getComputedStyle(sidebar).marginTop) || 0;
+            return Math.max(MIN_H, layout.clientHeight - mt);
+        }
+
+        handle.addEventListener('mousedown', function(e) {
+            if (sidebar.classList.contains('collapsed')) return;
+            e.preventDefault();
+            const startY = e.clientY;
+            const startH = sidebar.offsetHeight;
+            const maxH = maxAllowedHeight();
+            document.body.style.cursor = 'row-resize';
+            document.body.style.userSelect = 'none';
+
+            const onMouseMove = (me) => {
+                const h = Math.max(MIN_H, Math.min(maxH, startH + (me.clientY - startY)));
+                sidebar.style.height = h + 'px';
+            };
+
+            const onMouseUp = () => {
+                document.removeEventListener('mousemove', onMouseMove);
+                document.removeEventListener('mouseup', onMouseUp);
+                document.body.style.cursor = '';
+                document.body.style.userSelect = '';
+            };
+
+            document.addEventListener('mousemove', onMouseMove);
+            document.addEventListener('mouseup', onMouseUp);
+        });
+
+        // Keep the chosen height valid when the window is resized or maximized
+        let resizeRaf = null;
+        window.addEventListener('resize', function() {
+            if (!sidebar.style.height) return;
+            if (resizeRaf) cancelAnimationFrame(resizeRaf);
+            resizeRaf = requestAnimationFrame(function() {
+                const h = Math.min(parseFloat(sidebar.style.height) || sidebar.offsetHeight, maxAllowedHeight());
+                sidebar.style.height = Math.max(MIN_H, h) + 'px';
+            });
+        });
+    })();
+
     window.moveColOrder = (index, direction) => {
         const newIndex = index + direction;
         if (newIndex < 0 || newIndex >= colOrder.length) return;
@@ -6756,6 +7095,7 @@
         document.getElementById('loggedInUserName').textContent = user.username || user.email || 'مستخدم';
         document.getElementById('tabBar').style.display = 'flex';
         applyTabPermissions(user);
+        loadRepAccountNames();
         document.getElementById('accountMenuBtn').style.display = 'inline-block'; syncChipRender();
         if (user.username) {
             document.getElementById('loggedInUserName').textContent = user.username;
@@ -6954,13 +7294,31 @@
         return b || '<span class="perm-none">قراءة فقط</span>';
     }
 
-    async function fetchAccounts() {
-        var tbody = document.getElementById('accountsTableBody');
+    async function loadRepAccountNames() {
+        _repAccountsFetchedAt = Date.now();
+        try {
+            var res = await fetch(SUPABASE_BASE + '/rest/v1/profiles?select=username,role,approved&role=eq.rep&order=username', { headers: SUPABASE_HEADERS });
+            if (!res.ok) return;
+            var users = await res.json();
+            repAccountNames = Array.from(new Set((users || [])
+                .filter(function(u) { return u && u.role === 'rep' && u.username && u.approved !== false; })
+                .map(function(u) { return normalize(u.username); })
+                .filter(function(n) { return !!n; }))).sort(function(a, b) { return a.localeCompare(b, 'ar'); });
+            populateBulkRepsMenu();
+        } catch (e) { /* keep the last known list */ }
+    }
+
+    async function fetchAccounts() {        var tbody = document.getElementById('accountsTableBody');
         tbody.innerHTML = '<tr><td colspan="7" class="accounts-empty">جاري التحميل...</td></tr>';
         try {
             var res = await fetch(SUPABASE_BASE + '/rest/v1/profiles?select=*&order=created_at', { headers: SUPABASE_HEADERS });
             if (!res.ok) throw new Error('فشل تحميل الحسابات');
             var users = await res.json();
+            repAccountNames = Array.from(new Set((users || [])
+                .filter(function(u) { return u && u.role === 'rep' && u.username && u.approved !== false; })
+                .map(function(u) { return normalize(u.username); })
+                .filter(function(n) { return !!n; }))).sort(function(a, b) { return a.localeCompare(b, 'ar'); });
+            populateBulkRepsMenu();
             if (!users || !users.length) {
                 tbody.innerHTML = '<tr><td colspan="7" class="accounts-empty">لا توجد حسابات بعد</td></tr>';
                 return;
