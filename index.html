@@ -379,7 +379,7 @@
             font-size: 0.7rem; transition: all 0.2s; padding: 0; line-height: 1;
         }
         .sender-filter-sidebar:not(.collapsed) .sidebar-toggle-btn { right: -14px; }
-        .sender-filter-sidebar.collapsed .sidebar-toggle-btn { right: auto; left: 100%; margin-left: 4px; }
+        .sender-filter-sidebar.collapsed .sidebar-toggle-btn { right: auto; left: 100%; margin-left: -12px; } /* داخل حدود الشاشة (كان يخرج خارجها بعد توسيع الصفحة) */
         #sidebarPanels { flex: 1; min-height: 0; display: flex; flex-direction: column; }
         .sender-filter-panel { display: none; flex: 1; flex-direction: column; }
         .sender-filter-panel.active { display: flex; min-height: 0; overflow: hidden; }
@@ -1400,13 +1400,36 @@
   0%,100%{background-color:color-mix(in srgb,#3b82f6 16%,#1e293b);box-shadow:0 4px 6px -1px rgba(0,0,0,.3),inset 0 -3px 0 rgba(96,165,250,.5)}
   50%{background-color:color-mix(in srgb,#60a5fa 42%,#1e293b);box-shadow:0 4px 6px -1px rgba(0,0,0,.3),inset 0 -3px 0 #60a5fa}
 }
-.data-table th.col-std.col-filtered{animation:colFilterFlashLight 1.2s ease-in-out infinite}
+.data-table th.col-std.col-filtered,
+.data-table th.col-std.col-sbfilter{animation:colFilterFlashLight 1.2s ease-in-out infinite}
 :root[data-theme="dark"] .data-table th.col-std.col-filtered,
-body[data-bs-theme="dark"] .data-table th.col-std.col-filtered{animation-name:colFilterFlashDark}
+body[data-bs-theme="dark"] .data-table th.col-std.col-filtered,
+:root[data-theme="dark"] .data-table th.col-std.col-sbfilter,
+body[data-bs-theme="dark"] .data-table th.col-std.col-sbfilter{animation-name:colFilterFlashDark}
 @media (prefers-reduced-motion: reduce){
-  .data-table th.col-std.col-filtered{animation:none!important;background-color:color-mix(in srgb,#2563eb 30%,#fff)!important;box-shadow:inset 0 -3px 0 #2563eb!important}
+  .data-table th.col-std.col-filtered,
+  .data-table th.col-std.col-sbfilter{animation:none!important;background-color:color-mix(in srgb,#2563eb 30%,#fff)!important;box-shadow:inset 0 -3px 0 #2563eb!important}
   :root[data-theme="dark"] .data-table th.col-std.col-filtered,
-  body[data-bs-theme="dark"] .data-table th.col-std.col-filtered{background-color:color-mix(in srgb,#60a5fa 38%,#1e293b)!important;box-shadow:inset 0 -3px 0 #60a5fa!important}
+  body[data-bs-theme="dark"] .data-table th.col-std.col-filtered,
+  :root[data-theme="dark"] .data-table th.col-std.col-sbfilter,
+  body[data-bs-theme="dark"] .data-table th.col-std.col-sbfilter{background-color:color-mix(in srgb,#60a5fa 38%,#1e293b)!important;box-shadow:inset 0 -3px 0 #60a5fa!important}
+}
+/* وميض زر إظهار القائمة الجانبية عند طيّها فقط (للفت الانتباه) */
+@keyframes sbToggleFlashLight{
+  0%,100%{background-color:#fff;color:#64748b;border-color:#e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  50%{background-color:color-mix(in srgb,#2563eb 34%,#fff);color:#1d4ed8;border-color:#2563eb;box-shadow:0 0 0 4px rgba(37,99,235,.28)}
+}
+@keyframes sbToggleFlashDark{
+  0%,100%{background-color:#1e293b;color:#e2e8f0;border-color:#334155;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+  50%{background-color:color-mix(in srgb,#60a5fa 42%,#1e293b);color:#fff;border-color:#60a5fa;box-shadow:0 0 0 4px rgba(96,165,250,.32)}
+}
+.sender-filter-sidebar.collapsed .sidebar-toggle-btn{animation:sbToggleFlashLight 1.2s ease-in-out infinite}
+:root[data-theme="dark"] .sender-filter-sidebar.collapsed .sidebar-toggle-btn,
+body[data-bs-theme="dark"] .sender-filter-sidebar.collapsed .sidebar-toggle-btn{animation-name:sbToggleFlashDark}
+@media (prefers-reduced-motion: reduce){
+  .sender-filter-sidebar.collapsed .sidebar-toggle-btn{animation:none!important;background-color:color-mix(in srgb,#2563eb 30%,#fff)!important;color:#1d4ed8!important;border-color:#2563eb!important}
+  :root[data-theme="dark"] .sender-filter-sidebar.collapsed .sidebar-toggle-btn,
+  body[data-bs-theme="dark"] .sender-filter-sidebar.collapsed .sidebar-toggle-btn{background-color:color-mix(in srgb,#60a5fa 38%,#1e293b)!important;color:#fff!important;border-color:#60a5fa!important}
 }
 </style>
 </head>
@@ -3106,8 +3129,19 @@ body[data-bs-theme="dark"] .data-table th.col-std.col-filtered{animation-name:co
         }
         thead.innerHTML = html + '</tr>';
     }
+    // وميض رأس العمود أيضًا عند اختيار قيمة من الفلاتر الجانبية لنفس العمود
+    function syncSbFlash() {
+        var ths = document.querySelectorAll('#tableHead th[data-col], .data-table thead th[data-col]');
+        for (var i = 0; i < ths.length; i++) {
+            var c = ths[i].getAttribute('data-col');
+            var on = false;
+            try { var a = sbGet(c); on = !!(a && a.length); } catch (e) {}
+            ths[i].classList.toggle('col-sbfilter', on);
+        }
+    }
     function renderTable() {
         if (!_headerBuilt) { buildTableHeader(); _headerBuilt = true; }
+        syncSbFlash();
         var tbody = document.getElementById('tableBody');
         var start = (currentTablePage - 1) * ROWS_PER_PAGE;
         var page = currentDisplayData.slice(start, start + ROWS_PER_PAGE);
