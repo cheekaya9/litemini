@@ -8,7 +8,7 @@
     <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="expires" content="0">
     <link rel="icon" type="image/svg+xml" href="assets/img/logo-mark.svg">
-    <title>لوحة المتابعة | نظام الشحن</title>
+    <title>لوحة الراسل | نظام الشحن</title>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="vendor/tailwind-halk.css?v=1">
     <script>(function(){try{var s=localStorage.getItem('shipment-theme');var d=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('light-forced',s==='light'||(!s&&!d));}catch(e){}})();</script>
@@ -195,7 +195,7 @@
     <div class="flex items-center justify-between mb-4">
         <div>
             <h1 class="greeting-text text-xl font-extrabold">مرحباً، <span id="repName">...</span></h1>
-            <p class="text-sm font-medium text-slate-400" id="repRole">متابعة</p>
+            <p class="text-sm font-medium text-slate-400" id="repRole">لوحة الراسل</p>
         </div>
         <div class="flex items-center gap-2">
             <div style="position:relative">
@@ -271,7 +271,7 @@
 
 <script src="assets/js/shipment-config.js?v=LO3"></script>
 <script>
-    const BUILD = '4'; if (!window.location.href.includes('_t=')) { localStorage.setItem('monitor-version', BUILD); window.location.href = window.location.href.split('?')[0] + '?_t=' + BUILD; }
+    const BUILD = '4'; if (!window.location.href.includes('_t=')) { localStorage.setItem('sender-version', BUILD); window.location.href = window.location.href.split('?')[0] + '?_t=' + BUILD; }
     const supabaseClient = getSharedSupabaseClient();
     let currentUser = JSON.parse(localStorage.getItem('user'));
     let allShipments = [];
@@ -383,7 +383,7 @@
         }
     });
 
-    if (!currentUser || !['follower'].includes(currentUser.role)) {
+    if (!currentUser || !['sender'].includes(currentUser.role)) { // حساب الراسل: يرى شحناته فقط (للقراءة) — يفرض ذلك الخادم أيضًا
         window.location.href = 'index.html';
     }
 

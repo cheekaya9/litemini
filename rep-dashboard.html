@@ -416,7 +416,7 @@ body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#
   <div class="adm-f"><label>الاسم</label><input type="text" id="admUsername" autocomplete="off"></div>
   <div class="adm-f"><label>رقم الهاتف</label><input type="tel" id="admPhone" autocomplete="off"></div>
   <div class="adm-f"><label id="admPassLabel">كلمة المرور</label><input type="password" id="admPassword" autocomplete="new-password"></div>
-  <div class="adm-f"><label>الدور</label><select id="admRole" onchange="admRoleChanged()"><option value="user">موظف</option><option value="rep">مندوب</option><option value="follower">متابع</option></select></div>
+  <div class="adm-f"><label>الدور</label><select id="admRole" onchange="admRoleChanged()"></select></div>
   <label class="adm-chk"><input type="checkbox" id="admApproved" checked> الحساب مفعّل</label>
   <div id="admPerms"><label class="adm-chk"><input type="checkbox" id="admCanAdd"> إضافة</label><label class="adm-chk"><input type="checkbox" id="admCanEdit"> تعديل</label><label class="adm-chk"><input type="checkbox" id="admCanDelete"> حذف</label></div>
   <button type="button" class="adm-add" id="admSaveBtn" style="margin:10px 0 0" onclick="admSaveAccount()">حفظ</button>
@@ -458,7 +458,7 @@ body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#
          ومع ذلك تبقى حالة كل مندوب محفوظة داخل نفس الجلسة عند التبديل بينهم.
        - يُمسح تلقائياً بإغلاق التاب (sessionStorage) أو بزر العودة في القائمة. */
     const _repParams = new URLSearchParams(window.location.search);
-    const _isAdminUser = !!(currentUser && currentUser.role === 'admin');
+    const _isAdminUser = !!(currentUser && ['admin', 'manager', 'supervisor'].indexOf(currentUser.role) >= 0); // المدير العام / المدير / المشرف
     if (_isAdminUser && _repParams.get('adminMode') === '1') {
         try {
             sessionStorage.setItem('adminViewMode', '1');
@@ -605,7 +605,7 @@ body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#
         }
     });
 
-    if (!currentUser || (!['rep', 'مندوب فرعي'].includes(currentUser.role) && !(currentUser.role === 'admin' && adminViewMode))) {
+    if (!currentUser || (!['rep', 'مندوب فرعي'].includes(currentUser.role) && !(['admin', 'manager', 'supervisor'].indexOf(currentUser.role) >= 0 && adminViewMode))) {
         window.location.href = 'index.html';
     }
     const repDisplayName = adminViewMode ? adminViewRepName : (currentUser.full_name || currentUser.username || '');
@@ -2129,8 +2129,14 @@ body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#
     /* ===== وضع المدير: التبويبات السفلية + إدارة الحسابات ===== */
     (function adminTabs() {
         if (!adminViewMode) return;
-        var ROLE_NAMES = { admin: 'مدير', user: 'موظف', rep: 'مندوب', follower: 'متابع' };
-        var ROLE_COLORS = { admin: '#dc2626', user: '#059669', rep: '#1d4ed8', follower: '#7c3aed' };
+        var ROLE_NAMES = { admin: 'مدير عام', manager: 'مدير', supervisor: 'مشرف', user: 'مستخدم', rep: 'مندوب', follower: 'متابع', sender: 'الراسل' };
+        var ROLE_COLORS = { admin: '#dc2626', manager: '#ea580c', supervisor: '#0891b2', user: '#059669', rep: '#1d4ed8', follower: '#7c3aed', sender: '#db2777' };
+        // صلاحيات الحسابات (يفرضها الخادم أيضًا): المشرف يدير المندوب والمتابع والراسل فقط ولا يحذف
+        var ME_ROLE = (currentUser && currentUser.role) || '';
+        var ME_ID = (currentUser && currentUser.id) || '';
+        var MANAGEABLE = ME_ROLE === 'supervisor' ? ['rep', 'follower', 'sender'] : ['manager', 'supervisor', 'user', 'rep', 'follower', 'sender'];
+        function canManage(u) { return !!u && u.role !== 'admin' && u.id !== ME_ID && MANAGEABLE.indexOf(u.role) >= 0; }
+        var CAN_DELETE = ME_ROLE === 'admin' || ME_ROLE === 'manager';
         var loaded = { calls: false, map: false };
         var editId = null;
         function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -2175,17 +2181,17 @@ body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#
             try {
                 var r = await supabaseClient.from(CONFIG.TABLES.USERS).select('*').order('created_at');
                 if (r.error) throw r.error;
-                var order = { admin: 0, user: 1, rep: 2, follower: 3 };
+                var order = { admin: 0, manager: 1, supervisor: 2, user: 3, rep: 4, follower: 5, sender: 6 };
                 var list = (r.data || []).slice().sort(function(a, b) { return (order[a.role] == null ? 9 : order[a.role]) - (order[b.role] == null ? 9 : order[b.role]); });
                 window._admUsers = list;
                 if (!list.length) { box.innerHTML = '<div class="adm-sub">لا توجد حسابات بعد</div>'; return; }
                 box.innerHTML = list.map(function(u) {
-                    var isAdm = u.role === 'admin';
+                    var isAdm = !canManage(u);
                     return '<div class="adm-card"><div><div class="adm-nm">' + esc(u.username) +
                         '<span class="adm-role" style="background:' + (ROLE_COLORS[u.role] || '#64748b') + '">' + esc(ROLE_NAMES[u.role] || u.role) + '</span>' +
                         (u.approved ? '' : '<span class="adm-off">غير مفعّل</span>') + '</div><div class="adm-sub">' + esc(u.phone || '') + '</div></div>' +
                         (isAdm ? '' : '<div><button type="button" class="adm-ib" title="تعديل" data-a="edit" data-id="' + esc(u.id) + '"><i class="fas fa-edit"></i></button>' +
-                        '<button type="button" class="adm-ib del" title="حذف" data-a="del" data-id="' + esc(u.id) + '"><i class="fas fa-trash"></i></button></div>') + '</div>';
+                        (CAN_DELETE ? '<button type="button" class="adm-ib del" title="حذف" data-a="del" data-id="' + esc(u.id) + '"><i class="fas fa-trash"></i></button>' : '') + '</div>') + '</div>';
                 }).join('');
             } catch (err) {
                 box.innerHTML = '<div class="adm-sub" style="color:#ef4444">تعذر تحميل الحسابات: ' + esc(err.message || err) + '</div>';
@@ -2200,7 +2206,7 @@ body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#
             } else delAccount(id);
         });
 
-        window.admRoleChanged = function() { document.getElementById('admPerms').style.display = document.getElementById('admRole').value === 'user' ? '' : 'none'; };
+        window.admRoleChanged = function() { document.getElementById('admPerms').style.display = (document.getElementById('admRole').value === 'user' && ME_ROLE !== 'supervisor') ? '' : 'none'; };
         window.admShowAccount = function(u) {
             editId = u ? u.id : null;
             document.getElementById('admModalTitle').textContent = u ? 'تعديل الحساب' : 'إضافة حساب';
@@ -2208,7 +2214,10 @@ body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#
             document.getElementById('admPhone').value = u ? (u.phone || '') : '';
             document.getElementById('admPassword').value = '';
             document.getElementById('admPassLabel').textContent = u ? 'كلمة المرور (اتركها فارغة إن لم ترد التغيير)' : 'كلمة المرور';
-            document.getElementById('admRole').value = u ? (u.role || 'user') : 'rep';
+            var admSel = document.getElementById('admRole');
+            admSel.innerHTML = MANAGEABLE.map(function(r) { return '<option value="' + r + '">' + ROLE_NAMES[r] + '</option>'; }).join('');
+            var wantR = u ? (u.role || 'user') : 'rep';
+            admSel.value = MANAGEABLE.indexOf(wantR) >= 0 ? wantR : MANAGEABLE[0];
             document.getElementById('admApproved').checked = u ? !!u.approved : true;
             document.getElementById('admCanAdd').checked = u ? !!u.can_add : false;
             document.getElementById('admCanEdit').checked = u ? !!u.can_edit : false;

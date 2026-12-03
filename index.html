@@ -2117,22 +2117,18 @@ body[data-bs-theme="dark"] .sender-filter-sidebar.collapsed .sidebar-toggle-btn{
         </div>
         <div class="form-group">
             <label>نوع الحساب</label>
-            <select id="accRole">
-                <option value="user" selected>مستخدم</option>
-                <option value="rep">مندوب</option>
-                <option value="follower">متابع</option>
-            </select>
+            <select id="accRole"></select>
         </div>
         <div class="form-check">
             <input type="checkbox" id="accApproved" checked>
             <label for="accApproved">مفعل</label>
         </div>
-        <div class="acc-perms">
+        <div class="acc-perms" id="accPermsBox">
             <div class="acc-perms-title"><i class="fas fa-keyboard me-1"></i> صلاحيات صفحة داتا انتري</div>
             <label class="acc-perm"><input type="checkbox" id="accCanAdd"> إضافة</label>
             <label class="acc-perm"><input type="checkbox" id="accCanEdit"> تعديل</label>
             <label class="acc-perm"><input type="checkbox" id="accCanDelete"> حذف</label>
-            <div class="acc-perms-note">من لا يملك أي صلاحية يرى الصفحة للقراءة فقط (حساب مستخدم)، والمدير يملك الثلاث دائمًا.</div>
+            <div class="acc-perms-note">من لا يملك أي صلاحية يرى الصفحة للقراءة فقط (حساب مستخدم)، والمدير العام والمدير يملكان الثلاث دائمًا.</div>
         </div>
         <div class="modal-actions">
             <button class="btn btn-outline-secondary rounded-pill" onclick="closeAccountModal()">إلغاء</button>
@@ -3797,7 +3793,7 @@ body[data-bs-theme="dark"] .sender-filter-sidebar.collapsed .sidebar-toggle-btn{
         var names = repAccountNames.filter(function(n) {
             return !q || n.toLowerCase().indexOf(q) !== -1;
         });
-        var html = (currentUser && currentUser.role === 'admin')
+        var html = (typeof isStaff === 'function' && isStaff())
             ? '<button type="button" class="bulk-rep-opt add-rep" data-action="add-rep">' +
               '<span class="rep-ico"><i class="fas fa-plus"></i></span><span>إضافة مندوب</span></button>'
             : '';
@@ -7038,7 +7034,7 @@ body[data-bs-theme="dark"] .sender-filter-sidebar.collapsed .sidebar-toggle-btn{
     // المندوب والمتابع يعملان من صفحاتهما المستقلة (rep-dashboard / followup-dashboard) بنفس الحساب والجلسة
     function halkRedirect(profile, authData) {
         var inApk = !!window.AndroidBridge && !/[?&]full=1\b/.test(location.search);
-        var page = profile.role === 'rep' ? 'rep-dashboard.html' : profile.role === 'follower' ? 'followup-dashboard.html' : (profile.role === 'admin' && inApk) ? 'rep-dashboard.html?adminMode=1' : '';
+        var page = profile.role === 'rep' ? 'rep-dashboard.html' : profile.role === 'follower' ? 'followup-dashboard.html' : profile.role === 'sender' ? 'sender-dashboard.html' : (['admin', 'manager', 'supervisor'].indexOf(profile.role) >= 0 && inApk) ? 'rep-dashboard.html?adminMode=1' : '';
         if (!page) return false;
         try {
             clearTimeout(_refreshTimer);
@@ -7109,17 +7105,31 @@ body[data-bs-theme="dark"] .sender-filter-sidebar.collapsed .sidebar-toggle-btn{
     }
 
     // who sees which tab: accounts = admin only; داتا انتري = admin, user, or anyone granted an entry permission
-    function dePerm(k) { return !!currentUser && (currentUser.role === 'admin' || currentUser['can_' + k] === true); }
-    function deCanView() { return !!currentUser && (currentUser.role === 'admin' || currentUser.role === 'user' || currentUser.can_add || currentUser.can_edit || currentUser.can_delete); }
+    // أنواع الحسابات: admin = المدير العام (يُنشأ من Authentication فقط) | manager = مدير | supervisor = مشرف | user | rep | follower | sender = الراسل
+    var ROLE_NAMES = { admin: 'مدير عام', manager: 'مدير', supervisor: 'مشرف', user: 'مستخدم', rep: 'مندوب', follower: 'متابع', sender: 'الراسل' };
+    function roleName(r) { return ROLE_NAMES[r] || r || ''; }
+    function isStaff(u) { u = u || currentUser; return !!u && ['admin', 'manager', 'supervisor'].indexOf(u.role) >= 0; }
+    function isFullAdmin(u) { u = u || currentUser; return !!u && (u.role === 'admin' || u.role === 'manager'); }
+    function accManageableRoles() {
+        if (!currentUser) return [];
+        if (currentUser.role === 'supervisor') return ['rep', 'follower', 'sender'];
+        return isFullAdmin() ? ['manager', 'supervisor', 'user', 'rep', 'follower', 'sender'] : [];
+    }
+    function canManageAccount(t) {
+        return !!t && !!currentUser && t.role !== 'admin' && t.id !== currentUser.id && accManageableRoles().indexOf(t.role) >= 0;
+    }
+    function canDeleteAccounts() { return isFullAdmin(); }
+    function dePerm(k) { return !!currentUser && (isFullAdmin() || currentUser['can_' + k] === true); }
+    function deCanView() { return !!currentUser && (isStaff() || currentUser.role === 'user' || currentUser.can_add || currentUser.can_edit || currentUser.can_delete); }
     function applyTabPermissions(user) {
         var u = user || currentUser;
-        var isAdmin = !!u && u.role === 'admin';
+        var staff = isStaff(u);
         var accTab = document.getElementById('tabAccounts'), deTab = document.getElementById('tabDataEntry');
-        if (accTab) accTab.style.display = isAdmin ? '' : 'none';
+        if (accTab) accTab.style.display = staff ? '' : 'none';
         if (deTab) deTab.style.display = deCanView() ? '' : 'none';
         var cTab = document.getElementById('tabCalls'), mTab = document.getElementById('tabMap');
-        if (cTab) cTab.style.display = (isAdmin || (!!u && u.role === 'user')) ? '' : 'none';
-        if (mTab) mTab.style.display = isAdmin ? '' : 'none';
+        if (cTab) cTab.style.display = (staff || (!!u && u.role === 'user')) ? '' : 'none';
+        if (mTab) mTab.style.display = staff ? '' : 'none';
     }
 
     async function applyLoginSuccess(user) {
@@ -7281,8 +7291,8 @@ body[data-bs-theme="dark"] .sender-filter-sidebar.collapsed .sidebar-toggle-btn{
 
     // تبويبا «مكالمات العملاء» و«خريطة المندوبين»: صفحتان مضمّنتان بنفس الجلسة (رمز الدخول المؤقت فقط عبر zoneBridge)
     function embedOpen(tab) {
-        var isAdmin = !!currentUser && currentUser.role === 'admin';
-        var ok = tab === 'map' ? isAdmin : (isAdmin || (!!currentUser && currentUser.role === 'user'));
+        var staff = isStaff();
+        var ok = tab === 'map' ? staff : (staff || (!!currentUser && currentUser.role === 'user'));
         if (!ok) return;
         var f = document.getElementById(tab === 'map' ? 'mapFrame' : 'callsFrame');
         if (!ZB[tab]) { ZB[tab] = true; f.src = (tab === 'map' ? 'live-map.html' : 'calls.html') + '?embed=1&v=' + ZONE_V; }
@@ -7322,7 +7332,7 @@ body[data-bs-theme="dark"] .sender-filter-sidebar.collapsed .sidebar-toggle-btn{
     });
 
     function permBadges(u) {
-        if (u.role === 'admin') return '<span class="perm-badge all">كاملة</span>';
+        if (u.role === 'admin' || u.role === 'manager') return '<span class="perm-badge all">كاملة</span>';
         var b = '';
         if (u.can_add) b += '<span class="perm-badge">إضافة</span>';
         if (u.can_edit) b += '<span class="perm-badge">تعديل</span>';
@@ -7361,7 +7371,7 @@ body[data-bs-theme="dark"] .sender-filter-sidebar.collapsed .sidebar-toggle-btn{
                 tbody.innerHTML = '<tr><td colspan="7" class="accounts-empty">لا توجد حسابات بعد</td></tr>';
                 return;
             }
-            var roleOrder = { admin: 0, user: 1, rep: 2, follower: 3 };
+            var roleOrder = { admin: 0, manager: 1, supervisor: 2, user: 3, rep: 4, follower: 5, sender: 6 };
             var groups = users.reduce(function(acc, u) {
                 var r = u.role || 'user';
                 if (!acc[r]) acc[r] = [];
@@ -7371,7 +7381,7 @@ body[data-bs-theme="dark"] .sender-filter-sidebar.collapsed .sidebar-toggle-btn{
             var sortedRoles = Object.keys(groups).sort(function(a, b) {
                 return (roleOrder[a] !== undefined ? roleOrder[a] : 99) - (roleOrder[b] !== undefined ? roleOrder[b] : 99);
             });
-            var roleNames = { admin: 'مدير', user: 'مستخدم', rep: 'مندوب', follower: 'متابع' };
+            var roleNames = ROLE_NAMES;
             var html = '';
             var idx = 0;
             sortedRoles.forEach(function(role) {
@@ -7383,6 +7393,7 @@ body[data-bs-theme="dark"] .sender-filter-sidebar.collapsed .sidebar-toggle-btn{
                     var badge = approved ? '<span class="badge-approved">مفعل</span>' : '<span class="badge-pending">قيد الانتظار</span>';
                     var uid = u.id;
                     var isAdmin = u.role === 'admin';
+                    var manageable = canManageAccount(u);
                     var approveBtn = approved
                         ? '<button class="btn btn-sm btn-outline-warning rounded-pill" data-action="unapprove" data-id="' + uid + '" title="إلغاء التفعيل"><i class="fas fa-ban"></i></button>'
                         : '<button class="btn btn-sm btn-outline-success rounded-pill" data-action="approve" data-id="' + uid + '" title="تفعيل"><i class="fas fa-check"></i></button>';
@@ -7394,9 +7405,9 @@ body[data-bs-theme="dark"] .sender-filter-sidebar.collapsed .sidebar-toggle-btn{
                         '<td>' + badge + '</td>' +
                         '<td>' + permBadges(u) + '</td>' +
                         '<td style="white-space:nowrap">' +
-                        (isAdmin ? '<span class="badge bg-secondary" style="font-size:0.65rem">غير قابل للتعديل</span>' : approveBtn + ' ' +
-                        '<button class="btn btn-sm btn-outline-primary rounded-pill" data-action="edit" data-id="' + uid + '" title="تعديل"><i class="fas fa-edit"></i></button> ' +
-                        '<button class="btn btn-sm btn-outline-danger rounded-pill" data-action="delete" data-id="' + uid + '" title="حذف"><i class="fas fa-trash"></i></button>') +
+                        (!manageable ? '<span class="badge bg-secondary" style="font-size:0.65rem">' + (isAdmin ? 'غير قابل للتعديل' : (currentUser && u.id === currentUser.id) ? 'حسابك' : 'للعرض فقط') + '</span>' : approveBtn + ' ' +
+                        '<button class="btn btn-sm btn-outline-primary rounded-pill" data-action="edit" data-id="' + uid + '" title="تعديل"><i class="fas fa-edit"></i></button>' +
+                        (canDeleteAccounts() ? ' <button class="btn btn-sm btn-outline-danger rounded-pill" data-action="delete" data-id="' + uid + '" title="حذف"><i class="fas fa-trash"></i></button>' : '')) +
                         '</td></tr>';
                 });
             });
@@ -7414,7 +7425,13 @@ body[data-bs-theme="dark"] .sender-filter-sidebar.collapsed .sidebar-toggle-btn{
         document.getElementById('accPassword').value = '';
         document.getElementById('accApproved').checked = data ? !!data.approved : true;
         document.getElementById('accPasswordLabel').textContent = data ? 'كلمة المرور (اترك فارغاً إن لم ترد التغيير)' : 'كلمة المرور';
-        document.getElementById('accRole').value = data ? (data.role || 'user') : 'user';
+        var roleSel = document.getElementById('accRole');
+        var allowed = accManageableRoles();
+        roleSel.innerHTML = allowed.map(function(r) { return '<option value="' + r + '">' + roleName(r) + '</option>'; }).join('');
+        var wantRole = data ? (data.role || 'user') : (allowed.indexOf('user') >= 0 ? 'user' : allowed[0]);
+        roleSel.value = allowed.indexOf(wantRole) >= 0 ? wantRole : allowed[0];
+        // المشرف لا يمنح صلاحيات داتا انتري (يرفضها الخادم أيضًا)
+        var pb = document.getElementById('accPermsBox'); if (pb) pb.style.display = (currentUser && currentUser.role === 'supervisor') ? 'none' : '';
         document.getElementById('accCanAdd').checked = data ? !!data.can_add : false;
         document.getElementById('accCanEdit').checked = data ? !!data.can_edit : false;
         document.getElementById('accCanDelete').checked = data ? !!data.can_delete : false;
@@ -7486,8 +7503,8 @@ body[data-bs-theme="dark"] .sender-filter-sidebar.collapsed .sidebar-toggle-btn{
         }).then(function(res) {
             if (res.isConfirmed) {
                 fetch(SUPABASE_BASE + '/functions/v1/admin-users', { method: 'POST', headers: SUPABASE_HEADERS, body: JSON.stringify({ action: 'delete', id: id }) })
-                    .then(function(r) {
-                        if (!r.ok) throw new Error('فشل حذف الحساب');
+                    .then(async function(r) {
+                        if (!r.ok) { var o = await r.json().catch(function() { return {}; }); throw new Error(o.error || 'فشل حذف الحساب'); }
                         fetchAccounts();
                         Swal.fire({ icon: 'success', title: 'تم', text: 'تم حذف الحساب', toast: true, position: 'top-end', showConfirmButton: false, timer: 2000 });
                     })
@@ -7499,10 +7516,10 @@ body[data-bs-theme="dark"] .sender-filter-sidebar.collapsed .sidebar-toggle-btn{
     }
 
     function toggleApprove(id, approve) {
-        fetch(SUPABASE_BASE + '/rest/v1/profiles?id=eq.' + id, {
-            method: 'PATCH', headers: SUPABASE_HEADERS, body: JSON.stringify({ approved: approve })
-        }).then(function(r) {
-            if (!r.ok) throw new Error('فشل');
+        fetch(SUPABASE_BASE + '/functions/v1/admin-users', {
+            method: 'POST', headers: SUPABASE_HEADERS, body: JSON.stringify({ action: 'approve', id: id, approved: approve })
+        }).then(async function(r) {
+            if (!r.ok) { var o = await r.json().catch(function() { return {}; }); throw new Error(o.error || 'فشل'); }
             fetchAccounts();
             Swal.fire({ icon: 'success', title: 'تم', text: approve ? 'تم تفعيل الحساب' : 'تم إلغاء تفعيل الحساب', toast: true, position: 'top-end', showConfirmButton: false, timer: 2000 });
         }).catch(function(err) {
@@ -7568,7 +7585,7 @@ body[data-bs-theme="dark"] .sender-filter-sidebar.collapsed .sidebar-toggle-btn{
                 html: '<div style="text-align:right">' +
                     '<p><strong>اسم المستخدم:</strong> ' + escapeHtml(user.username) + '</p>' +
                     '<p><strong>رقم الموبايل:</strong> ' + escapeHtml(user.phone) + '</p>' +
-                    '<p><strong>النوع:</strong> ' + (user.role === 'admin' ? 'مدير' : user.role === 'user' ? 'مستخدم' : user.role === 'rep' ? 'مندوب' : user.role === 'follower' ? 'متابع' : 'مشاهد') + '</p>' +
+                    '<p><strong>النوع:</strong> ' + roleName(user.role) + '</p>' +
                     '<p><strong>الحالة:</strong> ' + (user.approved ? 'مفعل' : 'قيد الانتظار') + '</p>' +
                     '<hr>' +
                     '<p style="color:#64748b;font-size:0.85rem">يمكنك تسجيل الدخول باستخدام بياناتك. إذا نسيت كلمة المرور، تواصل مع مدير النظام.</p>' +
@@ -7862,7 +7879,7 @@ body[data-bs-theme="dark"] .sender-filter-sidebar.collapsed .sidebar-toggle-btn{
     var cellColors = {}, colorSel = new Set(), _ccLast = null;
     var CC_PAL = ['#ef4444','#f97316','#eab308','#22c55e','#06b6d4','#3b82f6','#a855f7','#ec4899','#ffffff','#94a3b8','#111827'];
     var CC_FILL = ['#fde68a','#bbf7d0','#bfdbfe','#fecaca','#e9d5ff','#16a34a','#dc2626','#2563eb','#f59e0b','#475569','#000000'];
-    function ccCanUse() { return !!currentUser && (currentUser.role === 'admin' || currentUser.role === 'user'); }
+    function ccCanUse() { return !!currentUser && (isStaff() || currentUser.role === 'user'); }
     async function ccLoad() {
         cellColors = {};
         try {
