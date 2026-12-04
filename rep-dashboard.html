@@ -1454,7 +1454,7 @@ body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#
             `🏢 الراسل: ${s['الراسل'] || '-'}\n` +
             `👤 المندوب: ${s['المندوب'] || '-'}`;
         navigator.clipboard.writeText(details).then(() => {
-            Swal.fire({ icon: 'success', title: 'تم نسخ تفاصيل الشحنة', toast: true, position: 'top-end', showConfirmButton: false, timer: 1500 });
+            Swal.fire({ icon: 'success', title: 'تم نسخ تفاصيل الشحنة', toast: true, position: 'center', showConfirmButton: false, timer: 1500 });
         }).catch(() => {
             Swal.fire('خطأ', 'فشل النسخ', 'error');
         });
