@@ -3,6 +3,7 @@
 //  - register (needs the rep's login JWT): creates a device token, revoking the rep's older ones
 //  - revoke   (login JWT or device token): disables the token(s)  [logout]
 //  - upload   (device token): inserts a batch of GPS points into rep_locations
+//  - notifications (device token): the rep's shipment notifications newer than `after` (or the latest id with init=true)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const cors = {
@@ -98,6 +99,27 @@ Deno.serve(async (req) => {
     }
     await admin.from("rep_devices").update({ last_seen: new Date().toISOString() }).eq("id", dev.id);
     return json({ ok: true, saved: rows.length });
+  }
+
+  if (action === "notifications") {
+    const devToken = String(body.token ?? "");
+    if (devToken.length < 32) return json({ error: "unauthorized" }, 401);
+    const { data: dev } = await admin.from("rep_devices").select("id, rep_id, revoked").eq("token_hash", await sha256(devToken)).maybeSingle();
+    if (!dev || dev.revoked) return json({ error: "unauthorized" }, 401);
+    const { data: me } = await admin.from("profiles").select("id, username, role, approved").eq("id", dev.rep_id).maybeSingle();
+    if (!me || me.role !== "rep" || !me.approved) return json({ error: "unauthorized" }, 403);
+    await admin.from("rep_devices").update({ last_seen: new Date().toISOString() }).eq("id", dev.id);
+    if (body.init === true) {
+      const { data: m } = await admin.from("rep_notifications").select("id").eq("rep_name", me.username).order("id", { ascending: false }).limit(1);
+      return json({ max: (m && m[0] && m[0].id) || 0 });
+    }
+    const after = Number(body.after);
+    const { data: rows, error } = await admin.from("rep_notifications")
+      .select("id, kind, daily, invoice_code, title, body")
+      .eq("rep_name", me.username).gt("id", isFinite(after) ? after : 0)
+      .order("id", { ascending: true }).limit(200);
+    if (error) return json({ error: "failed" }, 500);
+    return json({ rows: rows ?? [] });
   }
 
   return json({ error: "unknown action" }, 400);

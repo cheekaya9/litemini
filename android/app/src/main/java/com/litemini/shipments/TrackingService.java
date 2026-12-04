@@ -38,6 +38,11 @@ public class TrackingService extends Service {
     private static final long INTERVAL_MS = 60 * 1000L;
     private static final int MAX_QUEUE = 500;
     private static final String CHANNEL = "tracking";
+    private static final String CH_SHIP = "shipments";
+    private static final String K_NID = "nid";           // last shipment-notification id already shown (-1 = not initialised)
+    private static final long NOTIF_EVERY_MS = 30 * 1000L;
+    private long lastNotifPoll = 0;
+    private int notifSeq = 9000;
 
     private LocationManager lm;
     private SharedPreferences sp;
@@ -61,7 +66,7 @@ public class TrackingService extends Service {
     }
 
     public static void stop(Context c) {
-        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(K_TOKEN).remove(K_QUEUE).apply();
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(K_TOKEN).remove(K_QUEUE).remove(K_NID).apply();
         c.stopService(new Intent(c, TrackingService.class));
     }
 
@@ -168,6 +173,7 @@ public class TrackingService extends Service {
                     try {
                         synchronized (TrackingService.this) { TrackingService.this.wait(20000L); }
                         flush();
+                        if (System.currentTimeMillis() - lastNotifPoll >= NOTIF_EVERY_MS) { lastNotifPoll = System.currentTimeMillis(); pollNotifications(); }
                     } catch (InterruptedException e) { return; } catch (Throwable ignore) {}
                 }
             }
@@ -218,6 +224,138 @@ public class TrackingService extends Service {
         } finally {
             if (c != null) c.disconnect();
         }
+    }
+
+    // ===== shipment notifications (new / status change / edit) shown even when the app is closed or the screen is off =====
+    private JSONObject callTrack(JSONObject body) {
+        String url = sp.getString(K_URL, "");
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(url).openConnection();
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(20000);
+            c.setRequestMethod("POST");
+            c.setDoOutput(true);
+            c.setRequestProperty("Content-Type", "application/json");
+            OutputStream os = c.getOutputStream();
+            os.write(body.toString().getBytes("UTF-8"));
+            os.close();
+            int code = c.getResponseCode();
+            if (code == 401 || code == 403) {
+                sp.edit().remove(K_TOKEN).remove(K_QUEUE).apply();
+                main.post(new Runnable() { public void run() { stopSelf(); } });
+                return null;
+            }
+            if (code != 200) return null;
+            java.io.InputStream in = c.getInputStream();
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[4096]; int n;
+            while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+            return new JSONObject(bo.toString("UTF-8"));
+        } catch (Throwable t) { return null; } finally { if (c != null) c.disconnect(); }
+    }
+
+    private void pollNotifications() {
+        String token = sp.getString(K_TOKEN, "");
+        if (sp.getString(K_URL, "").length() == 0 || token.length() < 32) return;
+        try {
+            long nid = sp.getLong(K_NID, -1);
+            JSONObject req = new JSONObject();
+            req.put("action", "notifications");
+            req.put("token", token);
+            if (nid < 0) {
+                req.put("init", true);                      // first run: start from the latest id, don't flood the rep with old ones
+                JSONObject r = callTrack(req);
+                if (r != null && r.has("max")) sp.edit().putLong(K_NID, r.getLong("max")).apply();
+                return;
+            }
+            req.put("after", nid);
+            JSONObject r = callTrack(req);
+            if (r == null) return;
+            JSONArray rows = r.optJSONArray("rows");
+            if (rows == null || rows.length() == 0) return;
+            long maxId = nid;
+            for (int i = 0; i < rows.length(); i++) maxId = Math.max(maxId, rows.getJSONObject(i).optLong("id", 0));
+            sp.edit().putLong(K_NID, maxId).apply();        // save first: never show the same one twice
+            showGrouped(rows);
+        } catch (Throwable ignore) {}
+    }
+
+    private static String sfx(String d) { return (d == null || d.length() == 0 || "null".equals(d)) ? "" : " — يومية " + d; }
+    private static String shortBody(JSONObject o) { return o.optString("body", "").replaceFirst("^الشحنة\\s*", ""); }
+
+    /** same grouping as the in-app panel: same kind + daily => one message; too many groups => one summary */
+    private void showGrouped(JSONArray rows) throws Exception {
+        java.util.LinkedHashMap<String, java.util.ArrayList<JSONObject>> g = new java.util.LinkedHashMap<String, java.util.ArrayList<JSONObject>>();
+        int[] cnt = new int[4]; // new, status, edit, removed
+        for (int i = 0; i < rows.length(); i++) {
+            JSONObject o = rows.getJSONObject(i);
+            String k = o.optString("kind", "edit"), d = o.optString("daily", "");
+            String key = k + "|" + d;
+            if (!g.containsKey(key)) g.put(key, new java.util.ArrayList<JSONObject>());
+            g.get(key).add(o);
+            cnt["new".equals(k) ? 0 : "status".equals(k) ? 1 : "removed".equals(k) ? 3 : 2]++;
+        }
+        java.util.ArrayList<String[]> out = new java.util.ArrayList<String[]>();
+        for (java.util.ArrayList<JSONObject> l : g.values()) {
+            JSONObject o0 = l.get(0); int n = l.size();
+            String k = o0.optString("kind", "edit"), d = o0.optString("daily", "");
+            if (n == 1) { out.add(new String[]{o0.optString("title"), o0.optString("body")}); continue; }
+            String t, b;
+            if ("new".equals(k)) { t = n + " شحنات جديدة" + sfx(d); b = "تمت إضافة " + n + " شحنات جديدة لك. افتح التطبيق لمشاهدتها."; }
+            else if ("removed".equals(k)) { t = n + " شحنات سُحبت منك" + sfx(d); b = "لم تعد هذه الشحنات ضمن شحناتك."; }
+            else {
+                t = "status".equals(k) ? n + " تحديثات على حالة شحناتك" + sfx(d) : n + " شحنات تم تعديلها" + sfx(d);
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < l.size() && i < 3; i++) { if (i > 0) sb.append(" • "); sb.append(shortBody(l.get(i))); }
+                if (n > 3) sb.append(" • …");
+                b = sb.toString();
+            }
+            out.add(new String[]{t, b});
+        }
+        if (out.size() > 3) {
+            StringBuilder sb = new StringBuilder();
+            if (cnt[0] > 0) sb.append(cnt[0]).append(" شحنة جديدة");
+            if (cnt[1] > 0) { if (sb.length() > 0) sb.append(" • "); sb.append(cnt[1]).append(" تغيير حالة"); }
+            if (cnt[2] > 0) { if (sb.length() > 0) sb.append(" • "); sb.append(cnt[2]).append(" تعديل بيانات"); }
+            if (cnt[3] > 0) { if (sb.length() > 0) sb.append(" • "); sb.append(cnt[3]).append(" سحب"); }
+            out.clear();
+            out.add(new String[]{rows.length() + " تحديثات على شحناتك", sb + ". افتح التطبيق للتفاصيل."});
+        }
+        for (String[] m : out) postShipmentNotification(m[0], m[1]);
+    }
+
+    private void postShipmentNotification(String title, String text) {
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CH_SHIP) == null) {
+                NotificationChannel ch = new NotificationChannel(CH_SHIP, "إشعارات الشحنات", NotificationManager.IMPORTANCE_HIGH);
+                ch.enableVibration(true);
+                ch.setVibrationPattern(new long[]{0, 300, 200, 300});
+                ch.enableLights(true);
+                ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+                nm.createNotificationChannel(ch);
+            }
+            Intent open = new Intent(this, MainActivity.class);
+            open.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            int fl = Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT : PendingIntent.FLAG_UPDATE_CURRENT;
+            int id = ++notifSeq;
+            PendingIntent pi = PendingIntent.getActivity(this, id, open, fl);
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CH_SHIP) : new Notification.Builder(this);
+            b.setContentTitle(title).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))
+                    .setSmallIcon(android.R.drawable.ic_dialog_info).setAutoCancel(true).setContentIntent(pi)
+                    .setVisibility(Notification.VISIBILITY_PUBLIC).setWhen(System.currentTimeMillis()).setShowWhen(true);
+            if (Build.VERSION.SDK_INT < 26) { b.setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL); }
+            if (notifSeq > 9400) notifSeq = 9000;
+            nm.notify(id, b.build());
+            // wake the screen briefly so the rep notices it
+            try {
+                PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+                @SuppressWarnings("deprecation")
+                PowerManager.WakeLock w = pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP, "liteelsayed:notify");
+                w.acquire(3000L);
+            } catch (Throwable ignore) {}
+        } catch (Throwable ignore) {}
     }
 
     @Override

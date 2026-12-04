@@ -653,8 +653,7 @@ body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#
             repStoreSet('repNotifHistory', JSON.stringify(notifications));
             renderNotifications();
             items.slice(0, 2).forEach(toast);
-            // الجسر الأصلي (أندرويد) إن وُجد: إشعار نظام مع الشاشة المغلقة
-            try { if (window.AndroidBridge && AndroidBridge.showNotification) items.forEach(function(it) { AndroidBridge.showNotification(it.title, it.desc); }); } catch (e) {}
+            // إشعار النظام (الشاشة مغلقة) تعرضه خدمة الخلفية في تطبيق الأندرويد (TrackingService) وليس هذه الصفحة
         }
         async function poll() {
             if (busy) return; busy = true;
