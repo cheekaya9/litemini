@@ -57,6 +57,22 @@ function _halkWrapBuilder(qb) {
     return proxy;
 }
 
+/* جلب كل الصفوف على دفعات (الخادم يعيد 1000 صف كحد أقصى في الطلب الواحد).
+   make() يُرجِع استعلامًا جديدًا (مع الفلاتر والترتيب بمفتاح فريد)، وتُضاف إليه .range() لكل دفعة. */
+async function halkFetchAll(make) {
+    var PAGE = 1000, all = [], from = 0;
+    for (;;) {
+        var r = await make().range(from, from + PAGE - 1);
+        if (r.error) return { data: null, error: r.error };
+        var d = r.data || [];
+        all = all.concat(d);
+        if (d.length < PAGE) break;
+        from += PAGE;
+        if (from > 200000) break;
+    }
+    return { data: all, error: null };
+}
+
 /* وضع التضمين: الصفحة مفتوحة داخل تبويب في التطبيق الرئيسي (iframe بنفس النطاق) — تأخذ رمز الدخول المؤقت منه فقط، ولا تنسخ رمز التجديد */
 var HALK_EMBED = (function () { try { return window.parent !== window && !!window.parent.zoneBridge && /[?&]embed=1/.test(location.search); } catch (e) { return false; } })();
 async function halkEmbedSession() { try { return await window.parent.zoneBridge.session(); } catch (e) { return null; } }

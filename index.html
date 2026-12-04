@@ -4937,7 +4937,7 @@ body[data-bs-theme="dark"] .sender-filter-sidebar.collapsed .sidebar-toggle-btn{
         const baseUrl = `${SUPABASE_BASE}/rest/v1/invoices?select=*&%D8%A7%D9%84%D9%8A%D9%88%D9%85%D9%8A%D8%A9=eq.${encoded}&order=%D8%A7%D9%84%D9%8A%D9%88%D9%85%D9%8A%D8%A9`;
         const PAGE_SIZE = 1000;
         let allRows = [];
-        const firstRes = await fetch(`${baseUrl}&limit=${PAGE_SIZE}&offset=0`, { headers: SUPABASE_HEADERS });
+        const firstRes = await fetch(`${baseUrl}&limit=${PAGE_SIZE}&offset=0`, { headers: Object.assign({}, SUPABASE_HEADERS, { 'Prefer': 'count=exact' }) });
         if (!firstRes.ok) return [];
         const firstRows = await firstRes.json();
         if (!firstRows || !firstRows.length) return [];

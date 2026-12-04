@@ -429,7 +429,7 @@ body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#
   <button type="button" class="adm-tab" data-t="map"><i class="fas fa-map-location-dot"></i>الخريطة</button>
 </nav>
 
-<script src="assets/js/shipment-config.js?v=LO3"></script>
+<script src="assets/js/shipment-config.js?v=LO4"></script>
 <script src="assets/js/native-bridge.js"></script>
 <script>
     const BUILD = '7';
@@ -799,13 +799,15 @@ body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#
             return;
         }
         try {
-            let query = supabaseClient
-                .from(CONFIG.TABLES.SHIPMENTS)
-                .select('*');
-            query = adminViewMode
-                ? query.eq('اليومية', localDaily)
-                : query.eq('المندوب', repDisplayName);
-            const { data, error } = await query.order('كود الشحنة', { ascending: false });
+            const { data, error } = await halkFetchAll(() => {
+                let query = supabaseClient
+                    .from(CONFIG.TABLES.SHIPMENTS)
+                    .select('*');
+                query = adminViewMode
+                    ? query.eq('اليومية', localDaily)
+                    : query.eq('المندوب', repDisplayName);
+                return query.order('كود الشحنة', { ascending: false });
+            });
 
             if (error) throw error;
             allShipments = data || [];
@@ -1197,7 +1199,12 @@ body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#
 
     function restoreScroll() {
         const saved = repStoreGet('repScrollPos');
-        if (saved) setTimeout(() => window.scrollTo(0, parseInt(saved)), 100);
+        if (saved) setTimeout(() => {
+            const y = parseInt(saved);
+            let guard = 0;
+            while (document.getElementById('moreBox') && document.documentElement.scrollHeight < y + window.innerHeight && guard++ < 200) loadMoreShipments();
+            window.scrollTo(0, y);
+        }, 100);
         repStoreRemove('repScrollPos');
     }
 
@@ -1206,6 +1213,7 @@ body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#
     });
 
     function onFilterChange() {
+        renderLimit = RENDER_BASE;
         saveFilters();
         const daily = document.getElementById('filterDaily').value;
         if (!daily) {
@@ -1380,13 +1388,15 @@ body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#
         document.getElementById('progressRemaining').textContent = enNum(dailyShipments.length - delivered);
     }
 
+    const RENDER_BASE = 60, RENDER_STEP = 60;
+    let renderLimit = RENDER_BASE, renderedCount = 0, _cardFn = null, _moreObs = null;
     function renderShipments() {
         const container = document.getElementById('shipmentsContainer');
         if (!filteredShipments.length) {
             container.innerHTML = '<div class="empty-state"><i class="fas fa-inbox text-4xl mb-3 opacity-50"></i><p class="font-bold">لا توجد شحنات</p></div>';
             return;
         }
-        container.innerHTML = filteredShipments.map((s, idx) => {
+        const cardFn = (s, idx) => {
             const hideActions = false;
             const isArchived = isArchivedShipment(s);
             const canFav = !isArchived;
@@ -1437,8 +1447,45 @@ body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#
                 </div>
                 `}
             </div>`;
-        }).join('');
+        };
+        _cardFn = cardFn;
+        const end = Math.min(filteredShipments.length, Math.max(renderLimit, RENDER_BASE));
+        container.innerHTML = buildCards(0, end) + moreBoxHtml(end);
+        renderedCount = end;
+        setupMoreObserver();
         restoreScroll();
+    }
+
+    /* عرض تدريجي: أول 60 شحنة ثم الباقي كلما قارب المستخدم نهاية القائمة (يبقي التطبيق سلسًا مع آلاف الشحنات) */
+    function buildCards(a, b) {
+        let h = '';
+        for (let i = a; i < b; i++) h += _cardFn(filteredShipments[i], i);
+        return h;
+    }
+    function moreBoxHtml(end) {
+        const left = filteredShipments.length - end;
+        return left > 0 ? '<div id="moreBox" style="text-align:center;padding:14px 0"><button type="button" id="moreBtn" onclick="loadMoreShipments()" style="padding:10px 22px;border-radius:12px;border:1.5px solid #cbd5e1;background:transparent;color:inherit;font-weight:700;font-size:13px;cursor:pointer">عرض المزيد (' + left + ' شحنة متبقية)</button></div>' : '';
+    }
+    function loadMoreShipments() {
+        const box = document.getElementById('moreBox');
+        if (!box || !_cardFn) return;
+        const end = Math.min(filteredShipments.length, renderedCount + RENDER_STEP);
+        box.insertAdjacentHTML('beforebegin', buildCards(renderedCount, end));
+        renderedCount = end;
+        renderLimit = Math.max(renderLimit, end);
+        if (renderedCount >= filteredShipments.length) { box.remove(); if (_moreObs) _moreObs.disconnect(); }
+        else {
+            const btn = document.getElementById('moreBtn');
+            if (btn) btn.textContent = 'عرض المزيد (' + (filteredShipments.length - renderedCount) + ' شحنة متبقية)';
+            if (_moreObs) { _moreObs.disconnect(); _moreObs.observe(box); }
+        }
+    }
+    function setupMoreObserver() {
+        if (_moreObs) { _moreObs.disconnect(); _moreObs = null; }
+        const box = document.getElementById('moreBox');
+        if (!box || !('IntersectionObserver' in window)) return;
+        _moreObs = new IntersectionObserver(function(es) { if (es[0] && es[0].isIntersecting) loadMoreShipments(); }, { rootMargin: '700px' });
+        _moreObs.observe(box);
     }
 
     function copyShipmentDetails(idx) {
@@ -2167,13 +2214,16 @@ body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#
     }
 
     setInterval(async () => {
+        if (!adminViewMode) return; // المندوب: الإشعارات من الخادم، فلا حاجة لسحب القائمة كل دقيقة
         const dailyHere = adminViewMode ? document.getElementById('filterDaily').value : '';
         if (adminViewMode && !dailyHere) return;
-        let q = supabaseClient
-            .from(CONFIG.TABLES.SHIPMENTS)
-            .select('id,الحالة,اسم العميل,كود الشحنة');
-        q = adminViewMode ? q.eq('اليومية', dailyHere) : q.eq('المندوب', repDisplayName);
-        const { data } = await q;
+        const { data } = await halkFetchAll(() => {
+            let q = supabaseClient
+                .from(CONFIG.TABLES.SHIPMENTS)
+                .select('id,الحالة,اسم العميل,كود الشحنة');
+            q = adminViewMode ? q.eq('اليومية', dailyHere) : q.eq('المندوب', repDisplayName);
+            return q.order('كود الشحنة', { ascending: false });
+        });
         if (data) {
             const oldShipments = allShipments;
             allShipments = data;
