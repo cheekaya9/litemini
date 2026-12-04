@@ -7112,13 +7112,13 @@ body[data-bs-theme="dark"] .sender-filter-sidebar.collapsed .sidebar-toggle-btn{
     function isFullAdmin(u) { u = u || currentUser; return !!u && (u.role === 'admin' || u.role === 'manager'); }
     function accManageableRoles() {
         if (!currentUser) return [];
-        if (currentUser.role === 'supervisor') return ['rep', 'follower', 'sender'];
+        if (currentUser.role === 'supervisor') return ['rep'];
         return isFullAdmin() ? ['manager', 'supervisor', 'user', 'rep', 'follower', 'sender'] : [];
     }
     function canManageAccount(t) {
         return !!t && !!currentUser && t.role !== 'admin' && t.id !== currentUser.id && accManageableRoles().indexOf(t.role) >= 0;
     }
-    function canDeleteAccounts() { return isFullAdmin(); }
+    function canDeleteAccounts() { return isStaff(); } // المشرف لا يرى ولا يدير غير المناديب (يفرضه الخادم وقاعدة البيانات)
     function dePerm(k) { return !!currentUser && (isFullAdmin() || currentUser['can_' + k] === true); }
     function deCanView() { return !!currentUser && (isStaff() || currentUser.role === 'user' || currentUser.can_add || currentUser.can_edit || currentUser.can_delete); }
     function applyTabPermissions(user) {

@@ -1,7 +1,7 @@
 // Edge Function: admin-users
 // Lets approved staff create / update / delete / (de)activate accounts from inside the app.
 //   admin (المدير العام) and manager (المدير): any account type except admin
-//   supervisor (المشرف): create / edit / (de)activate rep, follower, sender only — never delete, never touch others
+//   supervisor (المشرف): create / edit / (de)activate / delete reps (المناديب) only — never touches any other account type
 // Admin accounts are only created manually from the Supabase Authentication dashboard.
 // The service-role key stays on the server (it is injected automatically by Supabase).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -18,7 +18,7 @@ const json = (body: unknown, status = 200) =>
 const PHONE_RE = /^[0-9+]{6,20}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ALL_MANAGEABLE = ["manager", "supervisor", "user", "rep", "follower", "sender"]; // never "admin"
-const SUPERVISOR_MANAGEABLE = ["rep", "follower", "sender"];
+const SUPERVISOR_MANAGEABLE = ["rep"];
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -39,7 +39,6 @@ Deno.serve(async (req) => {
   if (!me || !me.approved || !["admin", "manager", "supervisor"].includes(me.role)) return json({ error: "غير مصرح لك بهذه العملية" }, 403);
   const callerRole = me.role as string;
   const canManage = (r: string) => (callerRole === "supervisor" ? SUPERVISOR_MANAGEABLE : ALL_MANAGEABLE).includes(r);
-  const canDelete = callerRole !== "supervisor";
 
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return json({ error: "طلب غير صالح" }, 400); }
@@ -130,12 +129,12 @@ Deno.serve(async (req) => {
   }
 
   if (action === "delete") {
-    if (!canDelete) return json({ error: "لا تملك صلاحية حذف الحسابات" }, 403);
     if (!UUID_RE.test(id)) return json({ error: "معرّف غير صالح" }, 400);
     if (id === caller.user.id) return json({ error: "لا يمكنك حذف حسابك" }, 403);
     const { data: target } = await admin.from("profiles").select("role").eq("id", id).maybeSingle();
     if (!target) return json({ error: "الحساب غير موجود" }, 404);
     if (target.role === "admin") return json({ error: "لا يمكن حذف حساب المدير العام من هنا" }, 403);
+    if (!canManage(target.role)) return json({ error: "لا تملك صلاحية حذف هذا الحساب" }, 403);
     const { error } = await admin.auth.admin.deleteUser(id);
     if (error) return json({ error: "فشل حذف الحساب" }, 400);
     return json({ ok: true });

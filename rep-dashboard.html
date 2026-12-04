@@ -2131,12 +2131,12 @@ body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#
         if (!adminViewMode) return;
         var ROLE_NAMES = { admin: 'مدير عام', manager: 'مدير', supervisor: 'مشرف', user: 'مستخدم', rep: 'مندوب', follower: 'متابع', sender: 'الراسل' };
         var ROLE_COLORS = { admin: '#dc2626', manager: '#ea580c', supervisor: '#0891b2', user: '#059669', rep: '#1d4ed8', follower: '#7c3aed', sender: '#db2777' };
-        // صلاحيات الحسابات (يفرضها الخادم أيضًا): المشرف يدير المندوب والمتابع والراسل فقط ولا يحذف
+        // صلاحيات الحسابات (يفرضها الخادم أيضًا): المشرف يدير المناديب فقط (إضافة/تعديل/حذف)
         var ME_ROLE = (currentUser && currentUser.role) || '';
         var ME_ID = (currentUser && currentUser.id) || '';
-        var MANAGEABLE = ME_ROLE === 'supervisor' ? ['rep', 'follower', 'sender'] : ['manager', 'supervisor', 'user', 'rep', 'follower', 'sender'];
+        var MANAGEABLE = ME_ROLE === 'supervisor' ? ['rep'] : ['manager', 'supervisor', 'user', 'rep', 'follower', 'sender'];
         function canManage(u) { return !!u && u.role !== 'admin' && u.id !== ME_ID && MANAGEABLE.indexOf(u.role) >= 0; }
-        var CAN_DELETE = ME_ROLE === 'admin' || ME_ROLE === 'manager';
+        var CAN_DELETE = ['admin', 'manager', 'supervisor'].indexOf(ME_ROLE) >= 0;
         var loaded = { calls: false, map: false };
         var editId = null;
         function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }

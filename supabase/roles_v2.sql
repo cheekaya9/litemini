@@ -110,3 +110,10 @@ language sql stable security definer set search_path = public as $$
     and my_role() in ('admin','manager','supervisor','user')
   order by p.username
 $$;
+
+-- المشرف لا يرى إلا حسابه وحسابات المناديب
+drop policy if exists "read own or staff" on public.profiles;
+create policy "read own or staff" on public.profiles for select to authenticated
+  using ( id = (select auth.uid())
+          or (select my_role()) in ('admin','manager')
+          or ((select my_role()) = 'supervisor' and role = 'rep') );
