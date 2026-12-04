@@ -556,6 +556,7 @@ body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#
     function markFollowupDismissed(id) { const o = getFollowupsDismissed(); o[id] = true; saveFollowupsDismissed(o); }
 
     function checkNotifications(isInitial) {
+        if (!adminViewMode) return; // المندوب: الإشعارات تأتي من الخادم (rep_notifications)
         if (!allShipments.length) return;
         const oldIds = new Set(Object.keys(notifSnapshot));
         const now = new Date();
@@ -592,6 +593,92 @@ body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#
             list.innerHTML = '';
         }
     }
+
+    // ===== إشعارات المندوب من الخادم (شحنة جديدة / تغيّر حالة / تعديل تفاصيل) =====
+    (function repServerNotifs() {
+        if (adminViewMode) return;
+        var KIND_ICON = { new: '📦', status: '🔄', edit: '✏️', removed: '↩️' };
+        var lastId = parseInt(repStoreGet('repNotifLastId') || '0', 10) || 0;
+        var started = lastId > 0, busy = false, timer = null;
+        try { notifications = JSON.parse(repStoreGet('repNotifHistory') || '[]') || []; } catch (e) { notifications = []; }
+        renderNotifications();
+
+        function timeNow() { return new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); }
+        function sfx(d) { return d ? ' — يومية ' + d : ''; }
+        // تجميع الدفعة: نوع + يومية => رسالة واحدة، وإن كثرت المجموعات => ملخص واحد
+        function summarize(rows) {
+            var groups = {}, order = [];
+            rows.forEach(function(r) {
+                var key = r.kind + '|' + (r.daily || '');
+                if (!groups[key]) { groups[key] = []; order.push(key); }
+                groups[key].push(r);
+            });
+            var out = order.map(function(key) {
+                var g = groups[key], r0 = g[0], n = g.length;
+                if (n === 1) return { title: r0.title, desc: r0.body, kind: r0.kind };
+                var t, d;
+                if (r0.kind === 'new') { t = n + ' شحنات جديدة' + sfx(r0.daily); d = 'تمت إضافة ' + n + ' شحنات جديدة لك. افتح التطبيق لمشاهدتها.'; }
+                else if (r0.kind === 'status') { t = n + ' تحديثات على حالة شحناتك' + sfx(r0.daily); d = g.slice(0, 3).map(function(x) { return x.body.replace(/^الشحنة\s*/, ''); }).join(' • ') + (n > 3 ? ' • …' : ''); }
+                else if (r0.kind === 'removed') { t = n + ' شحنات سُحبت منك' + sfx(r0.daily); d = 'لم تعد هذه الشحنات ضمن شحناتك.'; }
+                else { t = n + ' شحنات تم تعديلها' + sfx(r0.daily); d = g.slice(0, 3).map(function(x) { return x.body.replace(/^الشحنة\s*/, ''); }).join(' • ') + (n > 3 ? ' • …' : ''); }
+                return { title: t, desc: d, kind: r0.kind };
+            });
+            if (out.length > 3) {
+                var c = { new: 0, status: 0, edit: 0, removed: 0 };
+                rows.forEach(function(r) { c[r.kind] = (c[r.kind] || 0) + 1; });
+                var parts = [];
+                if (c.new) parts.push(c.new + ' شحنة جديدة');
+                if (c.status) parts.push(c.status + ' تغيير حالة');
+                if (c.edit) parts.push(c.edit + ' تعديل بيانات');
+                if (c.removed) parts.push(c.removed + ' سحب');
+                out = [{ title: rows.length + ' تحديثات على شحناتك', desc: parts.join(' • ') + '. افتح التطبيق للتفاصيل.', kind: 'edit' }];
+            }
+            return out;
+        }
+        function toast(item) {
+            try {
+                var el = document.createElement('div');
+                var nT = [].filter.call(document.body.children, function(e) { return e.getAttribute('data-rntf'); }).length; el.setAttribute('data-rntf', '1');
+                el.style.cssText = 'position:fixed;top:' + (14 + nT * 74) + 'px;left:50%;transform:translateX(-50%);max-width:92vw;width:380px;background:#1d4ed8;color:#fff;border-radius:14px;padding:11px 14px;z-index:100001;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:13px;line-height:1.5;direction:rtl';
+                el.innerHTML = '<div style="font-weight:800">' + (KIND_ICON[item.kind] || '🔔') + ' ' + esc2(item.title) + '</div><div style="opacity:.92;font-size:12px">' + esc2(item.desc) + '</div>';
+                document.body.appendChild(el);
+                setTimeout(function() { el.style.transition = 'opacity .4s'; el.style.opacity = '0'; setTimeout(function() { el.remove(); }, 450); }, 6000);
+            } catch (e) {}
+        }
+        function esc2(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+        function push(items) {
+            var t = timeNow();
+            items.slice().reverse().forEach(function(it) { notifications.unshift({ title: it.title, desc: it.desc + ' • ' + t, time: t }); });
+            if (notifications.length > 50) notifications = notifications.slice(0, 50);
+            repStoreSet('repNotifHistory', JSON.stringify(notifications));
+            renderNotifications();
+            items.slice(0, 2).forEach(toast);
+            // الجسر الأصلي (أندرويد) إن وُجد: إشعار نظام مع الشاشة المغلقة
+            try { if (window.AndroidBridge && AndroidBridge.showNotification) items.forEach(function(it) { AndroidBridge.showNotification(it.title, it.desc); }); } catch (e) {}
+        }
+        async function poll() {
+            if (busy) return; busy = true;
+            try {
+                if (!started) {
+                    // أول تشغيل: لا نُغرق المندوب بالقديم، نبدأ من آخر إشعار موجود
+                    var m = await supabaseClient.from('rep_notifications').select('id').order('id', { ascending: false }).limit(1);
+                    lastId = (m.data && m.data[0] && m.data[0].id) || 0;
+                    repStoreSet('repNotifLastId', String(lastId)); started = true; return;
+                }
+                var r = await supabaseClient.from('rep_notifications').select('id,kind,daily,invoice_code,customer,title,body')
+                    .gt('id', lastId).order('id', { ascending: true }).limit(200);
+                if (r.error || !r.data || !r.data.length) return;
+                lastId = r.data[r.data.length - 1].id;
+                repStoreSet('repNotifLastId', String(lastId));
+                push(summarize(r.data));
+                try { if (typeof loadShipments === 'function') loadShipments(); } catch (e) {}
+            } catch (e) {} finally { busy = false; }
+        }
+        window.repNotifPoll = poll;
+        poll();
+        timer = setInterval(poll, 30000);
+        document.addEventListener('visibilitychange', function() { if (!document.hidden) poll(); });
+    })();
 
     let notifOpen = false;
     function toggleNotifications() {
