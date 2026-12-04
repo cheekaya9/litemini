@@ -19,6 +19,21 @@ h1{font-size:18px;margin:0;flex:1}
 .nm{font-weight:700}.sub{color:var(--mut);font-size:13px;margin-top:2px}
 .empty{text-align:center;color:var(--mut);padding:40px 16px;line-height:1.8}
 .in{color:#16a34a}.out{color:#2563eb}.miss{color:#dc2626}
+.vbox{background:var(--card);border:1px solid var(--bd);border-radius:16px;margin:10px 16px;padding:12px 14px}
+.vh{font-weight:800;font-size:15px;margin-bottom:8px}
+.vs{display:flex;gap:8px}.vs input{flex:1;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:15px;min-width:0}
+.vs button{padding:10px 16px;border-radius:10px;border:0;background:#2563eb;color:#fff;font-weight:700;font-size:14px;cursor:pointer}
+.vset{font-size:12px;color:var(--mut);margin-top:8px;display:flex;gap:6px;align-items:center}.vset input{width:56px;padding:4px 6px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)}
+.vc{border:1.5px solid var(--bd);border-radius:14px;padding:12px 14px;margin-top:10px;background:var(--card)}
+.vtop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.vrep{display:inline-flex;gap:6px;align-items:center;background:#eff6ff;color:#1d4ed8;font-weight:700;font-size:13px;padding:4px 10px;border-radius:20px}
+:root[data-t="dark"] .vrep{background:#1e3a5f;color:#93c5fd}
+@media (prefers-color-scheme:dark){:root:not([data-t="light"]) .vrep{background:#1e3a5f;color:#93c5fd}}
+.vp{display:inline-flex;gap:5px;align-items:center;font-size:12px;font-weight:800;padding:3px 10px;border-radius:20px}
+.p-ok{background:#ecfdf5;color:#059669}.p-warn{background:#fffbeb;color:#b45309}.p-bad{background:#fef2f2;color:#dc2626}.p-no{background:#f1f5f9;color:#64748b}
+.vr{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:5px 0;border-bottom:1px dashed var(--bd)}.vr:last-child{border:0}.vr span:first-child{color:var(--mut)}
+.vhist{margin-top:8px;font-size:12px;color:var(--mut);background:var(--bg);border-radius:10px;padding:8px 10px}.vhist div{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
+.vnote{font-size:12px;color:var(--mut);margin-top:8px}
 body.embed header{display:none}
 :root[data-t="dark"]{--bg:#0b1220;--card:#111b2e;--tx:#e5e7eb;--mut:#94a3b8;--bd:#1e293b}
 :root[data-t="light"]{--bg:#f1f5f9;--card:#fff;--tx:#0f172a;--mut:#64748b;--bd:#e2e8f0}
@@ -26,6 +41,12 @@ body.embed header{display:none}
 </head>
 <body>
 <header><a href="javascript:history.back()">→</a><h1>مكالمات العملاء</h1></header>
+<div class="vbox">
+  <div class="vh">🔎 تحقق من اتصال المندوب بالعميل</div>
+  <div class="vs"><input id="vq" placeholder="رقم الفاتورة / كود الشحنة / اسم العميل / الهاتف"><button id="vbtn" type="button">بحث</button></div>
+  <div class="vset">اعتبر المكالمة «ردّ» إذا بلغت <input id="vsec" type="number" min="1" max="120" value="10"> ثانية فأكثر</div>
+  <div id="vres"></div>
+</div>
 <div class="bar">
   <select id="days"><option value="1">اليوم</option><option value="7" selected>آخر 7 أيام</option><option value="30">آخر 30 يوم</option></select>
   <select id="type"><option value="">كل الأنواع</option><option value="incoming">واردة</option><option value="outgoing">صادرة</option><option value="missed">فائتة</option></select>
@@ -76,6 +97,71 @@ async function load(){
 ['days'].forEach(function(i){document.getElementById(i).onchange=load});
 document.getElementById('type').onchange=render;document.getElementById('q').oninput=render;
 load();
+/* ===== تحقق مكالمة الشحنة: بطاقة باسم المندوب (المدير / المشرف / الراسل) ===== */
+(function(){
+  var OKKEY='callOkSec';
+  try{var v=parseInt(localStorage.getItem(OKKEY)||'10',10);if(v>0)document.getElementById('vsec').value=v}catch(e){}
+  document.getElementById('vsec').onchange=function(){var v=parseInt(this.value,10);if(!(v>0))v=10;this.value=v;try{localStorage.setItem(OKKEY,String(v))}catch(e){}if(window.__vLast)vrender()};
+  function okSec(){var v=parseInt(document.getElementById('vsec').value,10);return v>0?v:10}
+  function d10(x){var d=String(x==null?'':x).replace(/\D/g,'');return d.length>10?d.slice(-10):d}
+  function sn(x){return String(x).replace(/[٠-٩]/g,function(c){return '٠١٢٣٤٥٦٧٨٩'.indexOf(c)})}
+  function clean(q){return sn(q).replace(/[%,()*"\\]/g,' ').trim()}
+  var COLS='كود الشحنة,اسم العميل,الهاتف,هاتف بديل,المندوب,الحالة,اليومية,الراسل';
+  async function vsearch(){
+    var q=clean(document.getElementById('vq').value),el=document.getElementById('vres');
+    if(q.length<2){el.innerHTML='<div class="vnote">اكتب حرفين على الأقل للبحث.</div>';return}
+    el.innerHTML='<div class="vnote">جاري البحث…</div>';
+    try{
+      var sb=getSharedSupabaseClient();
+      if(!(await halkSessionUid())){location.replace('index.html');return}
+      var fields=['كود الشحنة','اسم العميل','الهاتف','هاتف بديل'];
+      var rs=await Promise.all(fields.map(function(f){return sb.from('invoices').select(COLS).ilike(f,'%'+q+'%').limit(12)}));
+      var seen={},inv=[];
+      rs.forEach(function(r){if(r.error)throw r.error;(r.data||[]).forEach(function(i){var k=i['كود الشحنة']+'|'+i['المندوب'];if(!seen[k]){seen[k]=1;inv.push(i)}})});
+      inv=inv.slice(0,15);
+      if(!inv.length){el.innerHTML='<div class="vnote">لا توجد شحنة مطابقة.</div>';window.__vLast=null;return}
+      var reps=[];inv.forEach(function(i){if(i['المندوب']&&reps.indexOf(i['المندوب'])<0)reps.push(i['المندوب'])});
+      var logs=[];
+      if(reps.length){
+        var since=new Date(Date.now()-30*86400000).toISOString();
+        var cr=await sb.from('call_logs').select('*').in('rep_name',reps).gte('call_time',since).order('call_time',{ascending:true}).limit(3000);
+        if(cr.error)throw cr.error;logs=cr.data||[];
+      }
+      window.__vLast={inv:inv,logs:logs};vrender();
+    }catch(e){el.innerHTML='<div class="vnote">تعذر البحث: '+esc(e.message||e)+'</div>'}
+  }
+  window.vrender=function(){
+    var L=window.__vLast,el=document.getElementById('vres');if(!L)return;var OK=okSec();
+    el.innerHTML=L.inv.map(function(i){
+      var rep=i['المندوب']||'',code=i['كود الشحنة']||'';
+      var ph=[d10(i['الهاتف']),d10(i['هاتف بديل'])].filter(Boolean);
+      var mine=L.logs.filter(function(l){return l.rep_name===rep});
+      var calls=mine.filter(function(l){return (l.shipment_code&&l.shipment_code===code)||ph.indexOf(d10(l.number))>-1});
+      var outs=calls.filter(function(l){return l.call_type==='outgoing'});
+      var best=0;outs.forEach(function(l){if((l.duration_sec||0)>best)best=l.duration_sec||0});
+      var pill;
+      if(!rep)pill=['p-no','🚫','الشحنة بدون مندوب'];
+      else if(!mine.length)pill=['p-no','📵','لا بيانات مكالمات من هاتف المندوب'];
+      else if(outs.length&&best>=OK)pill=['p-ok','✅','تم الاتصال والرد'];
+      else if(outs.length&&best>0)pill=['p-warn','⚠️','مكالمة مشبوهة ('+best+' ث)'];
+      else if(outs.length)pill=['p-bad','📞','رنّ بدون رد'];
+      else pill=['p-no','🚫','لم يتصل'];
+      var last=outs.length?outs[outs.length-1]:null;
+      var rows='<div class="vr"><span>الشحنة</span><b>'+esc(code)+(i['اسم العميل']?' — '+esc(i['اسم العميل']):'')+'</b></div>'
+        +'<div class="vr"><span>الهاتف</span><b dir="ltr">'+esc(i['الهاتف']||'—')+'</b></div>'
+        +(i['اليومية']?'<div class="vr"><span>اليومية</span><b>'+esc(i['اليومية'])+'</b></div>':'')
+        +'<div class="vr"><span>آخر اتصال</span><b>'+(last?fmt(new Date(last.call_time).getTime()):'—')+'</b></div>'
+        +'<div class="vr"><span>أطول مكالمة</span><b>'+(outs.length?(best?best+' ثانية':'بدون رد'):'—')+'</b></div>'
+        +'<div class="vr"><span>عدد المحاولات</span><b>'+outs.length+'</b></div>';
+      var hist=calls.length?'<div class="vhist">'+calls.slice(-8).reverse().map(function(l){var m=T[l.call_type]||T.other;var d=l.duration_sec||0;
+        return '<div><span>'+fmt(new Date(l.call_time).getTime())+'</span><span>'+m[2]+' • '+(d?d+' ث':'بدون رد')+'</span></div>'}).join('')+'</div>':'';
+      var note=!mine.length&&rep?'<div class="vnote">لم يصل أي سجل مكالمات من هاتف هذا المندوب خلال 30 يومًا، فلا يمكن الجزم بأنه لم يتصل (قد تكون صلاحية سجل المكالمات غير مفعّلة على هاتفه).</div>':'';
+      return '<div class="vc"><div class="vtop"><span class="vrep">👤 '+esc(rep||'بدون مندوب')+'</span><span class="vp '+pill[0]+'">'+pill[1]+' '+esc(pill[2])+'</span></div><div style="margin-top:8px">'+rows+'</div>'+hist+note+'</div>';
+    }).join('');
+  };
+  document.getElementById('vbtn').onclick=vsearch;
+  document.getElementById('vq').addEventListener('keydown',function(e){if(e.key==='Enter')vsearch()});
+})();
 </script>
 </body>
 </html>

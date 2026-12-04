@@ -105,3 +105,13 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke execute on function public.rep_names() from public, anon;
 grant execute on function public.rep_names() to authenticated;
+
+-- الراسل يقرأ مكالمات شحناته فقط (التحقق من اتصال المندوب بالعميل)
+drop policy if exists "calls read" on public.call_logs;
+create policy "calls read" on public.call_logs for select to authenticated
+using (
+  (select my_role()) in ('admin','manager','supervisor','user','follower')
+  or ((select my_role()) = 'rep' and rep_name = (select my_username()))
+  or ((select my_role()) = 'sender' and shipment_code is not null
+      and exists (select 1 from public.invoices i where i."كود الشحنة" = call_logs.shipment_code))
+);
