@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="vendor/fa-all.min.css">
     <script src="vendor/supabase-2.45.4.js"></script>
     <script src="vendor/sweetalert2.min.js"></script>
+    <script src="assets/js/ui-toast.js?v=UT1"></script>
     <link rel="stylesheet" href="assets/css/style.css?v=3963DF0D8A">
     <style>
         * { font-family: 'Cairo', 'Tajawal', sans-serif; box-sizing: border-box; }
@@ -639,8 +640,9 @@ body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#
             try {
                 var el = document.createElement('div');
                 var nT = [].filter.call(document.body.children, function(e) { return e.getAttribute('data-rntf'); }).length; el.setAttribute('data-rntf', '1');
-                el.style.cssText = 'position:fixed;top:' + (14 + nT * 74) + 'px;left:50%;transform:translateX(-50%);max-width:92vw;width:380px;background:#1d4ed8;color:#fff;border-radius:14px;padding:11px 14px;z-index:100001;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:13px;line-height:1.5;direction:rtl';
-                el.innerHTML = '<div style="font-weight:800">' + (KIND_ICON[item.kind] || '🔔') + ' ' + esc2(item.title) + '</div><div style="opacity:.92;font-size:12px">' + esc2(item.desc) + '</div>';
+                var dk = document.documentElement.classList.contains('dark') || document.body.classList.contains('dark');
+                el.style.cssText = 'position:fixed;top:calc(50% + ' + (nT * 78) + 'px);left:50%;transform:translate(-50%,-50%);max-width:92vw;width:min(92vw,400px);box-sizing:border-box;background:' + (dk ? '#0f172a' : '#fff') + ';color:' + (dk ? '#f8fafc' : '#1e293b') + ';border:1px solid rgba(148,163,184,.35);border-radius:16px;padding:14px 20px;z-index:100001;box-shadow:0 14px 40px rgba(15,23,42,.30);font-size:12.5px;line-height:1.6;direction:rtl;text-align:center';
+                el.innerHTML = '<div style="font-weight:800;font-size:14px">' + (KIND_ICON[item.kind] || '🔔') + ' ' + esc2(item.title) + '</div><div style="opacity:.85">' + esc2(item.desc) + '</div>';
                 document.body.appendChild(el);
                 setTimeout(function() { el.style.transition = 'opacity .4s'; el.style.opacity = '0'; setTimeout(function() { el.remove(); }, 450); }, 6000);
             } catch (e) {}
