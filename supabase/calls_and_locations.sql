@@ -115,3 +115,7 @@ using (
   or ((select my_role()) = 'sender' and shipment_code is not null
       and exists (select 1 from public.invoices i where i."كود الشحنة" = call_logs.shipment_code))
 );
+
+-- منع تكرار نفس المكالمة عند رفعها من هاتف المندوب
+create unique index if not exists call_logs_rep_number_time_uidx on public.call_logs (rep_name, number, call_time);
+create index if not exists call_logs_shipment_idx on public.call_logs (shipment_code);
