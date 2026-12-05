@@ -801,11 +801,11 @@ html[data-theme="dark"] #dsel{background-color:#1e293b !important;color:#e2e8f0 
 <div id="gp" class="ov" style="display:none"><div class="dlg" style="max-width:640px"><h3>لصق من Excel / Google Sheets</h3><textarea id="gpt" style="width:100%;height:130px" placeholder="حدد الخلايا في Excel أو Sheets، انسخ (Ctrl+C)، ثم الصق هنا (Ctrl+V)"></textarea><div style="margin-top:8px"><button onclick="gPasteOk()">✅ لصق</button><button class="s" onclick="$('gp').style.display='none'">إلغاء</button> <small>اللصق بيبدأ من الخلية المحددة وبيضيف صفوف لو لزم.</small></div></div></div>
 <script>/* رسائل التنبيه (بدل نافذة alert الأصلية): نفس شكل باقي الصفحات وفي منتصف الشاشة، ولا تُوقف الصفحة */
 (function(){var q=[],cur=null,tm=null;
-function css(){if(document.getElementById('halkAlertCss'))return;var s=document.createElement('style');s.id='halkAlertCss';
-s.textContent='#halkAlert{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:2147483000;width:min(92vw,420px);box-sizing:border-box;padding:14px 20px;border-radius:16px;background:var(--c,#fff);color:var(--t,#1e293b);border:1px solid rgba(148,163,184,.35);box-shadow:0 14px 40px rgba(15,23,42,.30);font:700 14px/1.7 Cairo,Tahoma,Arial,sans-serif;text-align:center;direction:rtl;white-space:pre-line;cursor:pointer}';
+function css(){if(document.getElementById('appAlertCss'))return;var s=document.createElement('style');s.id='appAlertCss';
+s.textContent='#appAlert{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:2147483000;width:min(92vw,420px);box-sizing:border-box;padding:14px 20px;border-radius:16px;background:var(--c,#fff);color:var(--t,#1e293b);border:1px solid rgba(148,163,184,.35);box-shadow:0 14px 40px rgba(15,23,42,.30);font:700 14px/1.7 Cairo,Tahoma,Arial,sans-serif;text-align:center;direction:rtl;white-space:pre-line;cursor:pointer}';
 (document.head||document.documentElement).appendChild(s)}
 function done(){if(tm){clearTimeout(tm);tm=null}if(cur){cur.remove();cur=null}if(q.length)show()}
-function show(){css();var m=q.shift();cur=document.createElement('div');cur.id='halkAlert';cur.textContent=m;
+function show(){css();var m=q.shift();cur=document.createElement('div');cur.id='appAlert';cur.textContent=m;
 cur.onclick=done;document.body.appendChild(cur);tm=setTimeout(done,Math.min(12000,Math.max(3000,1800+m.length*70)))}
 window.alert=function(m){try{q.push(String(m==null?'':m));if(!cur)show()}catch(e){}}})();</script>
 <script src="config.js?v=202610132123"></script>

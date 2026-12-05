@@ -33,7 +33,7 @@ var CONFIG = {
 
 /* IMPORTANT: جدول invoices في liteelsayed مفتاحه «كود الشحنة» ولا يحتوي عمود id، بينما الصفحات تعتمد على id.
    هذا الغلاف يترجم id <-> كود الشحنة داخل الاستعلامات والنتائج دون المساس بالجدول. */
-function _halkFixIds(res) {
+function _appFixIds(res) {
     try {
         if (res && res.data) {
             var fix = function (r) { if (r && typeof r === 'object' && r.id === undefined && r['كود الشحنة'] !== undefined) r.id = r['كود الشحنة']; };
@@ -42,10 +42,10 @@ function _halkFixIds(res) {
     } catch (e) {}
     return res;
 }
-function _halkWrapBuilder(qb) {
+function _appWrapBuilder(qb) {
     var proxy = new Proxy(qb, {
         get: function (target, prop) {
-            if (prop === 'then') return function (a, b) { return target.then(function (r) { return _halkFixIds(r); }).then(a, b); };
+            if (prop === 'then') return function (a, b) { return target.then(function (r) { return _appFixIds(r); }).then(a, b); };
             var v = target[prop];
             if (typeof v !== 'function') return v;
             return function () {
@@ -54,7 +54,7 @@ function _halkWrapBuilder(qb) {
                 if (prop === 'select' && typeof args[0] === 'string') args[0] = args[0].split(',').map(function (c) { return c.trim() === 'id' ? '"كود الشحنة"' : c; }).join(',');
                 var out = v.apply(target, args);
                 if (out === target) return proxy;
-                return (out && typeof out.then === 'function') ? _halkWrapBuilder(out) : out;
+                return (out && typeof out.then === 'function') ? _appWrapBuilder(out) : out;
             };
         }
     });
@@ -63,7 +63,7 @@ function _halkWrapBuilder(qb) {
 
 /* جلب كل الصفوف على دفعات (الخادم يعيد 1000 صف كحد أقصى في الطلب الواحد).
    make() يُرجِع استعلامًا جديدًا (مع الفلاتر والترتيب بمفتاح فريد)، وتُضاف إليه .range() لكل دفعة. */
-async function halkFetchAll(make) {
+async function appFetchAll(make) {
     var PAGE = 1000, all = [], from = 0;
     for (;;) {
         var r = await make().range(from, from + PAGE - 1);
@@ -78,11 +78,11 @@ async function halkFetchAll(make) {
 }
 
 /* وضع التضمين: الصفحة مفتوحة داخل تبويب في التطبيق الرئيسي (iframe بنفس النطاق) — تأخذ رمز الدخول المؤقت منه فقط، ولا تنسخ رمز التجديد */
-var HALK_EMBED = (function () { try { return window.parent !== window && !!window.parent.zoneBridge && /[?&]embed=1/.test(location.search); } catch (e) { return false; } })();
-async function halkEmbedSession() { try { return await window.parent.zoneBridge.session(); } catch (e) { return null; } }
+var APP_EMBED = (function () { try { return window.parent !== window && !!window.parent.zoneBridge && /[?&]embed=1/.test(location.search); } catch (e) { return false; } })();
+async function appEmbedSession() { try { return await window.parent.zoneBridge.session(); } catch (e) { return null; } }
 /* معرّف المستخدم الحالي (أو null لو لا جلسة) */
-async function halkSessionUid() {
-    if (HALK_EMBED) { var s = await halkEmbedSession(); return s ? s.uid : null; }
+async function appSessionUid() {
+    if (APP_EMBED) { var s = await appEmbedSession(); return s ? s.uid : null; }
     var r = await getSharedSupabaseClient().auth.getSession();
     return (r.data && r.data.session) ? r.data.session.user.id : null;
 }
@@ -90,11 +90,11 @@ async function halkSessionUid() {
 var _sharedSupabaseClient = null;
 function getSharedSupabaseClient() {
     if (!window.supabase) throw new Error('مكتبة قواعد البيانات غير متوفرة.');
-    if (!_sharedSupabaseClient && HALK_EMBED) {
+    if (!_sharedSupabaseClient && APP_EMBED) {
         _sharedSupabaseClient = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY, {
             auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
             global: { fetch: async function (url, opts) {
-                var s = await halkEmbedSession();
+                var s = await appEmbedSession();
                 var h = new Headers((opts && opts.headers) || {});
                 if (s && s.access_token) h.set('Authorization', 'Bearer ' + s.access_token);
                 return fetch(url, Object.assign({}, opts, { headers: h }));
@@ -106,7 +106,7 @@ function getSharedSupabaseClient() {
             auth: { storageKey: CONFIG.AUTH_STORAGE_KEY, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
         });
         var origFrom = c.from.bind(c);
-        c.from = function (t) { var qb = origFrom(t); return t === CONFIG.TABLES.SHIPMENTS ? _halkWrapBuilder(qb) : qb; };
+        c.from = function (t) { var qb = origFrom(t); return t === CONFIG.TABLES.SHIPMENTS ? _appWrapBuilder(qb) : qb; };
         c.auth.onAuthStateChange(function (ev, ses) {
             if (ev === 'SIGNED_OUT') clearStoredUserSession();
             else if (ses && ses.refresh_token && localStorage.getItem('remember_login') === 'true') localStorage.setItem('refresh_token', ses.refresh_token);
@@ -120,31 +120,31 @@ function getStoredUser() { try { return JSON.parse(localStorage.getItem('user') 
 function saveUserSession(user) { if (user) localStorage.setItem('user', JSON.stringify(user)); }
 var _loggingOut = false;
 /* تتبع المندوب في الخلفية (تطبيق الأندرويد فقط): تسجيل الجهاز لدى الدالة rep-track ثم تسليم التوكن للتطبيق */
-function halkTrackUrl() { return CONFIG.SUPABASE_URL + '/functions/v1/rep-track'; }
-async function halkStartTracking() {
+function appTrackUrl() { return CONFIG.SUPABASE_URL + '/functions/v1/rep-track'; }
+async function appStartTracking() {
     try {
         if (!window.AndroidBridge || !AndroidBridge.startTracking) return;
         if (AndroidBridge.isTracking && AndroidBridge.isTracking()) return; // يعمل فعلًا
         var c = getSharedSupabaseClient();
         var sess = (await c.auth.getSession()).data.session;
         if (!sess || !sess.access_token) return;
-        var r = await fetch(halkTrackUrl(), {
+        var r = await fetch(appTrackUrl(), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + sess.access_token, 'apikey': CONFIG.SUPABASE_KEY },
             body: JSON.stringify({ action: 'register' })
         });
         if (!r.ok) return;
         var j = await r.json();
-        if (j && j.token) AndroidBridge.startTracking(halkTrackUrl(), j.token);
+        if (j && j.token) AndroidBridge.startTracking(appTrackUrl(), j.token);
     } catch (e) {}
 }
-function halkStopTracking() {
+function appStopTracking() {
     try {
         if (!window.AndroidBridge || !AndroidBridge.stopTracking) return;
         var tok = '';
         try { var st = JSON.parse(localStorage.getItem(CONFIG.AUTH_STORAGE_KEY) || '{}'); tok = st.access_token || ''; } catch (e) {}
         AndroidBridge.stopTracking();
-        if (tok) fetch(halkTrackUrl(), {
+        if (tok) fetch(appTrackUrl(), {
             method: 'POST', keepalive: true,
             headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok, 'apikey': CONFIG.SUPABASE_KEY },
             body: JSON.stringify({ action: 'revoke' })
@@ -155,8 +155,8 @@ function halkStopTracking() {
 function clearStoredUserSession() {
     if (_loggingOut) return; // منع التنقّل المزدوج (النداء المباشر + حدث SIGNED_OUT) الذي يُبطئ/يُجمّد الصفحة
     _loggingOut = true;
-    halkStopTracking();
-    try { if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.HalkNative) Capacitor.Plugins.HalkNative.clearUser(); } catch (e) {}
+    appStopTracking();
+    try { if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.AppNative) Capacitor.Plugins.AppNative.clearUser(); } catch (e) {}
     try { if (_sharedSupabaseClient) _sharedSupabaseClient.auth.signOut({ scope: 'local' }).catch(function () {}); } catch (e) {}
     localStorage.removeItem('user');
     localStorage.removeItem(CONFIG.AUTH_STORAGE_KEY);
@@ -174,7 +174,7 @@ async function invokeUsersAdminAction(action, payload, currentUserOverride) {
 }
 
 /* تعديل الحساب: كلمة المرور فقط (الاسم والهاتف تعدّلهما الإدارة من إدارة الحسابات) */
-async function halkChangePassword(pass) {
+async function appChangePassword(pass) {
     if (!pass) return;
     var r = await getSharedSupabaseClient().auth.updateUser({ password: pass });
     if (r.error) throw r.error;
@@ -340,3 +340,7 @@ function normalizeSenderName(value) {
 
     return s;
 }
+
+/* توافق مؤقت: صفحات قديمة ما زالت في كاش بعض الأجهزة تستدعي الأسماء القديمة. تُحذف هذه الأسطر بعد 2026-12-20. */
+var halkFetchAll = appFetchAll, halkSessionUid = appSessionUid, halkChangePassword = appChangePassword,
+    halkStartTracking = appStartTracking, halkStopTracking = appStopTracking, HALK_EMBED = APP_EMBED;

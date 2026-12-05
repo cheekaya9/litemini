@@ -53,14 +53,14 @@ body.embed header{display:none}
   <input id="q" placeholder="بحث باسم العميل أو الرقم">
 </div>
 <div id="list"></div>
-<script src="assets/js/shipment-config.js?v=LO5"></script>
+<script src="assets/js/shipment-config.js?v=LO6"></script>
 <script src="assets/js/presence.js?v=1"></script>
 <script>
 function setZoneTheme(t){document.documentElement.setAttribute('data-t',t==='dark'?'dark':'light')}
-if(HALK_EMBED){document.body.classList.add('embed');try{setZoneTheme(window.parent.zoneBridge.theme())}catch(e){}}
+if(APP_EMBED){document.body.classList.add('embed');try{setZoneTheme(window.parent.zoneBridge.theme())}catch(e){}}
 var T={incoming:['↙','in','واردة'],outgoing:['↗','out','صادرة'],missed:['✖','miss','فائتة'],rejected:['⊘','miss','مرفوضة'],other:['•','','أخرى']};
 var user={};try{user=JSON.parse(localStorage.getItem('user')||'null')||{}}catch(e){}
-var N=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.HalkNative;
+var N=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.AppNative;
 var rows=[];
 function fmt(ms){var d=new Date(ms);return d.toLocaleDateString('ar-EG')+' '+d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})}
 function dur(s){s=+s||0;if(!s)return 'لم يتم الرد';var m=Math.floor(s/60);return (m?m+' د ':'')+(s%60)+' ث'}
@@ -86,7 +86,7 @@ async function load(){
       rows=(r.calls||[]);
     }else{
       var sb=getSharedSupabaseClient();
-      if(!(await halkSessionUid())){location.replace('index.html');return}
+      if(!(await appSessionUid())){location.replace('index.html');return}
       var since=new Date(Date.now()-days*86400000).toISOString();
       var res=await sb.from('call_logs').select('*').gte('call_time',since).order('call_time',{ascending:false}).limit(1000);
       if(res.error)throw res.error;
@@ -114,7 +114,7 @@ load();
     el.innerHTML='<div class="vnote">جاري البحث…</div>';
     try{
       var sb=getSharedSupabaseClient();
-      if(!(await halkSessionUid())){location.replace('index.html');return}
+      if(!(await appSessionUid())){location.replace('index.html');return}
       var fields=['كود الشحنة','اسم العميل','الهاتف','هاتف بديل'];
       var rs=await Promise.all(fields.map(function(f){return sb.from('invoices').select(COLS).ilike(f,'%'+q+'%').limit(12)}));
       var seen={},inv=[];

@@ -1,4 +1,4 @@
-/* صفحة الدخول بتصميم halk — باسم liteelsayed. مولَّدة من Tailwind (مقيّدة داخل #loginOverlay) + أنماط halk المخصصة */
+/* صفحة الدخول بتصميم موحّد — باسم liteelsayed. مولَّدة من Tailwind (مقيّدة داخل #loginOverlay) + أنماط مخصصة */
 #loginOverlay.login-overlay { background: #f8fafc; overflow-y: auto; padding: 0; align-items: stretch; font-family: 'Cairo', Tahoma, sans-serif; }
 #loginOverlay.login-overlay:has(.ml-dark) { background: #020617; }
 #loginOverlay .ml-login-wrap { margin: auto; }

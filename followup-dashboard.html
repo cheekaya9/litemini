@@ -34,12 +34,12 @@
     <link rel="icon" type="image/svg+xml" href="assets/img/logo-mark.svg">
     <title>لوحة المتابعة | liteelsayed</title>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-    <link rel="stylesheet" href="vendor/tailwind-halk.css?v=1">
+    <link rel="stylesheet" href="vendor/tailwind-app.css?v=1">
     <script src="vendor/supabase-2.45.4.js"></script>
     <script src="vendor/sweetalert2.min.js"></script>
-    <script src="assets/js/ui-toast.js?v=UT1"></script>
+    <script src="assets/js/ui-toast.js?v=2"></script>
     <link rel="stylesheet" href="vendor/fa-all.min.css">
-    <script src="assets/js/shipment-config.js?v=LO5"></script>
+    <script src="assets/js/shipment-config.js?v=LO6"></script>
     <script src="assets/js/presence.js?v=1"></script>
     <link rel="stylesheet" href="assets/css/style.css?v=3963DF0D8A">
     <style>
@@ -400,7 +400,7 @@
             if (!result.isConfirmed) return;
             var name = result.value.name, phone = result.value.phone, pass = result.value.pass;
             try {
-                await halkChangePassword(pass);
+                await appChangePassword(pass);
                 document.getElementById('headerUserName').textContent = name;
                 Swal.fire({ icon: 'success', title: 'تم تحديث الحساب', toast: true, position: 'top-end', showConfirmButton: false, timer: 1500 });
             } catch(err) {

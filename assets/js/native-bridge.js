@@ -1,6 +1,6 @@
 /* liteelsayed Android shell bridge — does nothing in a normal browser. */
 (function () {
-    var N = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.HalkNative;
+    var N = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.AppNative;
     if (!N) return;
     var user = null;
     try { user = JSON.parse(localStorage.getItem('user') || 'null'); } catch (e) {}

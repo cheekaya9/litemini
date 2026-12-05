@@ -13,7 +13,7 @@
     <script src="vendor/xlsx.full.min.js"></script>
     <script src="vendor/jszip.min.js"></script>
     <script src="vendor/sweetalert2.min.js"></script>
-    <script src="assets/js/ui-toast.js?v=UT1"></script>
+    <script src="assets/js/ui-toast.js?v=2"></script>
     <script src="vendor/qrcode.min.js"></script>
     <script src="vendor/d3.v7.min.js"></script>
     <style>
@@ -1657,7 +1657,7 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
 </head>
 <body>
 
-<!-- Login Overlay (تصميم صفحة الدخول في halk — باسم liteelsayed) -->
+<!-- Login Overlay (تصميم صفحة الدخول — باسم liteelsayed) -->
 <div id="loginOverlay" class="login-overlay ml-scope hidden">
     <div id="loginWrap" class="ml-login-wrap flex items-center justify-center p-4 w-full min-h-full relative">
         <div class="absolute top-4 left-4 z-50">
@@ -6836,7 +6836,7 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
 
     // Events
 
-    // صفحة الدخول (تصميم halk): إظهار/إخفاء كلمة المرور، «نسيت كلمة المرور»، ومزامنة الوضع الليلي مع قالب التطبيق
+    // صفحة الدخول (تصميم صفحة الدخول): إظهار/إخفاء كلمة المرور، «نسيت كلمة المرور»، ومزامنة الوضع الليلي مع قالب التطبيق
     var LOGIN_BTN_HTML = '<span>تسجيل الدخول</span><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"></path></svg>';
     function toggleLoginPassword(id, btn) {
         var input = document.getElementById(id), icon = btn.querySelector('i');
@@ -7408,12 +7408,12 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
         if (!profile.approved) { signOutSession(); throw new Error('الحساب غير مفعل. الرجاء التواصل مع الإدارة'); }
         currentUser = profile;
         localStorage.setItem('current_user', JSON.stringify(profile));
-        if (halkRedirect(profile, authData)) return new Promise(function() {}); // انتقال لصفحة الدور: لا يكمل تحميل التطبيق
+        if (appRedirect(profile, authData)) return new Promise(function() {}); // انتقال لصفحة الدور: لا يكمل تحميل التطبيق
         return profile;
     }
 
     // المندوب والمتابع يعملان من صفحاتهما المستقلة (rep-dashboard / followup-dashboard) بنفس الحساب والجلسة
-    function halkRedirect(profile, authData) {
+    function appRedirect(profile, authData) {
         var inApk = !!window.AndroidBridge && !/[?&]full=1\b/.test(location.search);
         var page = profile.role === 'rep' ? 'rep-dashboard.html' : profile.role === 'follower' ? 'followup-dashboard.html' : profile.role === 'sender' ? 'sender-dashboard.html' : (['admin', 'manager', 'supervisor'].indexOf(profile.role) >= 0 && inApk) ? 'rep-dashboard.html?adminMode=1' : '';
         if (!page) return false;
