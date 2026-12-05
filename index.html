@@ -1161,6 +1161,7 @@
             box-shadow: 0 4px 8px -2px rgba(239, 68, 68, 0.3);
         }
         .archive-filter-btn:hover { opacity: 0.9; }
+        body[data-bs-theme="dark"] .archive-filter-btn:not(.active):not(.archived) { background: #1e293b; color: #e2e8f0; border-color: #475569 !important; }
         tr.row-archived { opacity: 0.6; background: #f3f4f6 !important; }
         tr.row-archived:hover { opacity: 0.8; }
         body[data-bs-theme="dark"] tr.row-archived { background: #111827 !important; }
@@ -1380,10 +1381,7 @@
         #bulkColumnSelect, #bulkColumnValueInput {   background: rgba(255,255,255,0.05) !important; color: #e2e8f0;   }
         #bulkColumnValueInput::placeholder {   color: #94a3b8;   }
         #bulkColumnSelect option {   background: #1e293b; color: #e2e8f0;   }
-        #bulkModalDailyFilter {   background: rgba(255,255,255,0.05) !important; color: #e2e8f0;   }
         #bulkModalDailyFilter option {   background: #1e293b; color: #e2e8f0;   }
-        #bulkModalArchiveFilterBtn {   color: #e2e8f0; border-color: #475569;   }
-        #bulkModalArchiveFilterBtn:hover {   background: rgba(255,255,255,0.1);   }
         .sidebar-filter-panel input.form-control, [data-bs-theme="dark"] .sidebar-filter-panel select {   background: #0f172a; color: #e2e8f0; border-color: #475569;   }
         [data-bs-theme="dark"] .sb-search { background: #0f172a !important; color: #e2e8f0 !important; border-color: #475569 !important; }
         [data-bs-theme="dark"] .sb-search::placeholder { color: #64748b !important; }
@@ -1793,11 +1791,8 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
         <div class="p-3">
             <div class="d-flex justify-content-between align-items-center mb-2">
                 <div class="d-flex align-items-center gap-1">
-                    <button class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-0" id="bulkModalArchiveFilterBtn" onclick="toggleBulkModalArchiveFilter()" title="فلتر الأرشيف">
-                        <i class="fas fa-archive"></i>
-                        <span id="bulkModalArchiveBadge" class="badge bg-secondary rounded-pill ms-1" style="font-size:0.55rem;display:none">0</span>
-                    </button>
-                    <select id="bulkModalDailyFilter" class="form-select form-select-sm" style="max-width:180px">
+                    <button class="btn btn-sm rounded-pill border archive-filter-btn" id="bulkModalArchiveFilterBtn" onclick="toggleBulkModalArchiveFilter()" title="فلتر الأرشيف" style="font-size:0.78rem;font-weight:600;">الكل <span id="bulkModalArchiveBadge" class="badge bg-light text-dark ms-1" style="display:none;font-size:0.65rem">0</span></button>
+                    <select id="bulkModalDailyFilter" class="daily-filter-select" style="max-width:180px">
                         <option value="">اختر اليومية</option>
                     </select>
                 </div>
@@ -6090,16 +6085,10 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
             const btn = document.getElementById('bulkModalArchiveFilterBtn');
             if (badge) {
                 const totalCount = Object.keys(_bulkModalDailyMap).length;
-                if (_bulkModalArchiveFilter !== 'all') {
-                    badge.textContent = filtered.length;
-                    badge.style.display = 'inline';
-                    btn.classList.remove('btn-outline-secondary');
-                    btn.classList.add('btn-outline-danger');
-                } else {
-                    badge.style.display = 'none';
-                    btn.classList.remove('btn-outline-danger');
-                    btn.classList.add('btn-outline-secondary');
-                }
+                btn.className = 'btn btn-sm rounded-pill border archive-filter-btn' + (_bulkModalArchiveFilter === 'active' ? ' active' : _bulkModalArchiveFilter === 'archived' ? ' archived' : '');
+                btn.childNodes[0].textContent = (_bulkModalArchiveFilter === 'active' ? 'نشطة' : _bulkModalArchiveFilter === 'archived' ? 'مؤرشفة' : 'الكل') + ' ';
+                badge.textContent = _bulkModalArchiveFilter === 'all' ? totalCount : filtered.length;
+                badge.style.display = 'inline';
             }
             if (_bulkModalDailyValue && filtered.includes(_bulkModalDailyValue)) {
                 select.value = _bulkModalDailyValue;
