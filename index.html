@@ -256,6 +256,8 @@
         .cfp-actions button { flex: 1; border: 0; border-radius: 8px; padding: 6px 0; font-size: 0.75rem; font-weight: 700; cursor: pointer; font-family: inherit; }
         .cfp-all { background: #dcfce7; color: #15803d; } .cfp-all:hover { background: #bbf7d0; }
         .cfp-none { background: #fee2e2; color: #b91c1c; } .cfp-none:hover { background: #fecaca; }
+        .cfp-selall { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 10px; border-bottom: 1px solid #e2e8f0; font-size: 0.82rem; font-weight: 700; cursor: pointer; color: inherit; }
+        .cfp-selall input { width: 16px; height: 16px; cursor: pointer; accent-color: var(--primary); }
         .cfp-count { padding: 5px 10px; font-size: 0.7rem; color: #64748b; background: rgba(148,163,184,0.12); }
         .cfp-list { overflow-y: auto; max-height: 260px; }
         .cfp-row { display: flex !important; align-items: center; gap: 8px; margin: 0; cursor: pointer; }
@@ -3668,7 +3670,7 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
         var MAX_SHOWN = 300;
         popup.innerHTML =
             '<div class="cfp-search"><input type="text" id="colFilterInput" class="form-control form-control-sm" placeholder="🔍 بحث في القيم..." autocomplete="off"></div>' +
-            '<div class="cfp-actions"><button type="button" class="cfp-all" data-act="all">✔ تحديد الكل</button><button type="button" class="cfp-none" data-act="none">✖ إزالة الكل</button></div>' +
+            '<label class="cfp-selall"><input type="checkbox" id="cfpSelAll"><span>(تحديد الكل)</span></label>' +
             '<div class="cfp-count" id="cfpCount"></div>' +
             '<div class="cfp-list" id="colOptsList"></div>';
         document.body.appendChild(popup);
@@ -3703,6 +3705,14 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
             listEl.innerHTML = html;
             var total = opts.length + (emptyCount > 0 ? 1 : 0);
             countEl.textContent = 'المختار: ' + sel.size + ' من ' + total + ' قيمة';
+            // (تحديد الكل): يعكس حالة القيم المعروضة حاليًا (حسب البحث)
+            var allEl = popup.querySelector('#cfpSelAll');
+            if (allEl) {
+                var nShown = m.list.length + (m.showEmpty ? 1 : 0);
+                var nSel = m.list.filter(function(o) { return sel.has(o); }).length + (m.showEmpty && sel.has('__empty__') ? 1 : 0);
+                allEl.checked = nShown > 0 && nSel === nShown;
+                allEl.indeterminate = nSel > 0 && nSel < nShown;
+            }
         }
         function commit() {
             var total = opts.length + (emptyCount > 0 ? 1 : 0);
@@ -3719,9 +3729,9 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
             if (cb.checked) sel.add(v); else sel.delete(v);
             commit();
         });
-        popup.querySelector('.cfp-actions').addEventListener('click', function(e) {
-            var act = e.target && e.target.getAttribute('data-act'); if (!act) return;
-            // both buttons act on the values matching the current search (all values when the search is empty)
+        popup.querySelector('#cfpSelAll').addEventListener('change', function() {
+            var act = this.checked ? 'all' : 'none';
+            // acts on the values matching the current search (all values when the search is empty)
             var m = matching();
             m.list.forEach(function(o) { if (act === 'all') sel.add(o); else sel.delete(o); });
             if (m.showEmpty) { if (act === 'all') sel.add('__empty__'); else sel.delete('__empty__'); }
