@@ -1,10 +1,10 @@
 {
   "name": "shipment-manager",
   "version": "1.0.0",
-  "description": "نظام إدارة الشحنات - تطبيق سطح المكتب",
+  "description": "liteelsayed - تطبيق سطح المكتب",
   "main": "index.html",
   "window": {
-    "title": "نظام إدارة الشحنات",
+    "title": "liteelsayed",
     "width": 1400,
     "height": 900,
     "min_width": 1000,

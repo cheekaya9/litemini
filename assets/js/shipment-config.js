@@ -1,4 +1,4 @@
-/* إعدادات صفحات المندوب / المتابعة — موصولة بقاعدة بيانات وحسابات minilite.
+/* إعدادات صفحات المندوب / المتابعة — موصولة بقاعدة بيانات وحسابات liteelsayed.
    الجلسة تأتي من تسجيل الدخول في index.html (تسليم عبر localStorage.halk_handoff). */
 var CONFIG = {
     SUPABASE_URL: 'https://qvrhiuziememutmafsak.supabase.co',
@@ -27,7 +27,7 @@ var CONFIG = {
     } catch (e) {}
 })();
 
-/* IMPORTANT: جدول invoices في minilite مفتاحه «كود الشحنة» ولا يحتوي عمود id، بينما الصفحات تعتمد على id.
+/* IMPORTANT: جدول invoices في liteelsayed مفتاحه «كود الشحنة» ولا يحتوي عمود id، بينما الصفحات تعتمد على id.
    هذا الغلاف يترجم id <-> كود الشحنة داخل الاستعلامات والنتائج دون المساس بالجدول. */
 function _halkFixIds(res) {
     try {

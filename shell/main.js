@@ -1,4 +1,4 @@
-// liteX: lightweight Windows shell. Opens the web link the user types (saved on this PC).
+// liteelsayed: lightweight Windows shell. Opens the web link the user types (saved on this PC).
 // Electron 22 = last line that runs on Windows 7 / 8 / 8.1.
 const { app, BrowserWindow, Menu, shell, dialog, session, ipcMain } = require('electron');
 const path = require('path');
@@ -80,7 +80,7 @@ function buildMenu() {
       { label: 'خروج', click: () => { if (win && !win.isDestroyed()) win.close(); } }
     ] },
     { label: 'مساعدة', submenu: [
-      { label: 'الرابط الحالي', click: () => dialog.showMessageBox(win, { type: 'info', title: 'liteX', noLink: true,
+      { label: 'الرابط الحالي', click: () => dialog.showMessageBox(win, { type: 'info', title: 'liteelsayed', noLink: true,
           message: 'الرابط الحالي', detail: appUrl || 'لم يتم إدخال رابط بعد', buttons: ['حسنًا'] }).catch(() => {}) }
     ] }
   ]);
@@ -91,7 +91,7 @@ function buildMenu() {
 function createWindow() {
   win = new BrowserWindow({
     width: 1280, height: 800, minWidth: 360, minHeight: 500,
-    show: false, backgroundColor: '#071d44', title: 'liteX',
+    show: false, backgroundColor: '#071d44', title: 'liteelsayed',
     icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false,
       preload: path.join(__dirname, 'preload.js') }
@@ -107,7 +107,7 @@ function createWindow() {
     else if (k === 'f5' && input.control) { e.preventDefault(); openApp(); }
     else if (k === 'f5' || (input.control && k === 'r')) { e.preventDefault(); wc.reload(); }
   });
-  wc.on('page-title-updated', (e) => { e.preventDefault(); });   // keep the window title "liteX"
+  wc.on('page-title-updated', (e) => { e.preventDefault(); });   // keep the window title "liteelsayed"
   wc.on('did-fail-load', (_e, code, _d, url, isMainFrame) => {
     if (isMainFrame && code !== -3 && url && url.startsWith('http')) showOffline(code, _d);
   });
@@ -130,27 +130,27 @@ function createWindow() {
     closeDialogOpen = true;
     let r;
     try {
-      r = await dialog.showMessageBox(win, { type: 'question', title: 'liteX', noLink: true,
-        message: 'هل تريد إغلاق liteX؟', buttons: ['إغلاق', 'رجوع للتطبيق'], defaultId: 0, cancelId: 1 });
+      r = await dialog.showMessageBox(win, { type: 'question', title: 'liteelsayed', noLink: true,
+        message: 'هل تريد إغلاق liteelsayed؟', buttons: ['إغلاق', 'رجوع للتطبيق'], defaultId: 0, cancelId: 1 });
     } catch (_) { r = { response: 0 }; }
     closeDialogOpen = false;
     if (r.response === 0) { forceClose = true; win.close(); }   // fires the page's beforeunload
   });
   wc.on('will-prevent-unload', (e) => {
-    const r = dialog.showMessageBoxSync(win, { type: 'warning', title: 'liteX', noLink: true,
+    const r = dialog.showMessageBoxSync(win, { type: 'warning', title: 'liteelsayed', noLink: true,
       message: 'الصفحة فيها تعديلات لم يتم حفظها',
       detail: 'لو غادرت الآن هتضيع التعديلات. هل تريد المغادرة؟',
       buttons: ['مغادرة', 'البقاء في الصفحة'], defaultId: 1, cancelId: 1 });
     if (r === 0) e.preventDefault(); else forceClose = false;
   });
   wc.on('render-process-gone', async () => {
-    const r = await dialog.showMessageBox(win, { type: 'error', title: 'liteX', noLink: true,
+    const r = await dialog.showMessageBox(win, { type: 'error', title: 'liteelsayed', noLink: true,
       message: 'حصلت مشكلة في الصفحة وتوقفت', detail: 'ممكن يكون السبب قلة الذاكرة. اضغط إعادة التحميل للمتابعة.',
       buttons: ['إعادة التحميل', 'إغلاق التطبيق'], defaultId: 0, cancelId: 1 });
     if (r.response === 0) openApp(); else { forceClose = true; win.destroy(); }
   });
   win.on('unresponsive', async () => {
-    const r = await dialog.showMessageBox(win, { type: 'warning', title: 'liteX', noLink: true,
+    const r = await dialog.showMessageBox(win, { type: 'warning', title: 'liteelsayed', noLink: true,
       message: 'الصفحة مش بتستجيب', detail: 'ممكن تستنى شوية (لو العملية كبيرة)، أو تعيد التحميل.',
       buttons: ['انتظار', 'إعادة التحميل'], defaultId: 0, cancelId: 0 });
     if (r.response === 1) wc.reload();
@@ -167,7 +167,7 @@ ipcMain.handle('litex:save', (ev, input) => {
   const r = normalizeUrl(input);
   if (r.error) return r;
   appUrl = r.url; appOrigin = new URL(appUrl).origin;
-  if (!saveConfig(appUrl)) dialog.showMessageBox(win, { type: 'warning', title: 'liteX', message: 'تعذّر حفظ الرابط على الجهاز', detail: 'هيشتغل المرة دي بس، وهتحتاج تكتبه تاني عند الفتح.' }).catch(() => {});
+  if (!saveConfig(appUrl)) dialog.showMessageBox(win, { type: 'warning', title: 'liteelsayed', message: 'تعذّر حفظ الرابط على الجهاز', detail: 'هيشتغل المرة دي بس، وهتحتاج تكتبه تاني عند الفتح.' }).catch(() => {});
   openApp();
   return { ok: true, url: appUrl };
 });
@@ -181,12 +181,12 @@ function setupDownloads() {
       if (state === 'cancelled' || !win || win.isDestroyed()) return;
       const p = item.getSavePath() || item.getFilename();
       if (state === 'completed') {
-        dialog.showMessageBox(win, { type: 'info', title: 'liteX', noLink: true, message: 'تم حفظ الملف', detail: p,
+        dialog.showMessageBox(win, { type: 'info', title: 'liteelsayed', noLink: true, message: 'تم حفظ الملف', detail: p,
           buttons: ['فتح الملف', 'فتح المجلد', 'تم'], defaultId: 2, cancelId: 2 })
           .then((r) => { if (r.response === 0) shell.openPath(p); else if (r.response === 1) shell.showItemInFolder(p); })
           .catch(() => {});
       } else {
-        dialog.showMessageBox(win, { type: 'error', title: 'liteX', noLink: true, message: 'تعذّر حفظ الملف',
+        dialog.showMessageBox(win, { type: 'error', title: 'liteelsayed', noLink: true, message: 'تعذّر حفظ الملف',
           detail: 'اتأكد إن الملف مش مفتوح في Excel أو برنامج تاني، وإن فيه مساحة فاضية، وإن عندك صلاحية الكتابة في المكان ده، ثم جرّب تاني.\n\n' + p,
           buttons: ['حسنًا'] }).catch(() => {});
       }

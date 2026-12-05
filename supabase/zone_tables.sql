@@ -1,4 +1,4 @@
--- داتا انتري (zone) inside minilite: tables + permissions (re-runnable).
+-- داتا انتري (zone) inside liteelsayed: tables + permissions (re-runnable).
 -- Uses the same permission model as the accounts page: profiles.can_add / can_edit / can_delete (admin = all).
 
 -- helper: anyone who may write at least something (needed for the shared settings table)

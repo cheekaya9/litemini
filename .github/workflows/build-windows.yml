@@ -2,8 +2,8 @@ name: Build Windows app
 
 # Builds the desktop app on NW.js 0.72.0 (Chromium 109 = the last version that still runs on Windows 7).
 # Output per architecture (x64 for 64-bit, ia32 for 32-bit):
-#   Shipments-win-<arch>.exe  -> single self-extracting file, runs without installing anything
-#   Shipments-win-<arch>.zip  -> same app as a plain folder (fallback if an antivirus blocks the .exe)
+#   liteelsayed-win-<arch>.exe  -> single self-extracting file, runs without installing anything
+#   liteelsayed-win-<arch>.zip  -> same app as a plain folder (fallback if an antivirus blocks the .exe)
 on:
   workflow_dispatch:
     inputs:
@@ -49,7 +49,7 @@ jobs:
 
       - name: Create the zip
         shell: pwsh
-        run: Compress-Archive -Path app/* -DestinationPath "Shipments-win-${{ matrix.arch }}.zip"
+        run: Compress-Archive -Path app/* -DestinationPath "liteelsayed-win-${{ matrix.arch }}.zip"
 
       - name: Create the single-file exe (7-Zip self-extracting)
         shell: pwsh
@@ -57,19 +57,19 @@ jobs:
           $sevenZip = "C:\Program Files\7-Zip"
           @'
           ;!@Install@!UTF-8!
-          Title="نظام إدارة الشحنات"
+          Title="liteelsayed"
           RunProgram="nw.exe"
           ;!@InstallEnd@!
           '@ -replace '(?m)^\s+', '' | Set-Content -Path config.txt -Encoding utf8NoBOM
           & "$sevenZip\7z.exe" a -mx=5 app.7z ".\app\*"
-          cmd /c copy /b "$sevenZip\7z.sfx" + config.txt + app.7z "Shipments-win-${{ matrix.arch }}.exe"
+          cmd /c copy /b "$sevenZip\7z.sfx" + config.txt + app.7z "liteelsayed-win-${{ matrix.arch }}.exe"
 
       - uses: actions/upload-artifact@v4
         with:
           name: shipments-win-${{ matrix.arch }}
           path: |
-            Shipments-win-${{ matrix.arch }}.exe
-            Shipments-win-${{ matrix.arch }}.zip
+            liteelsayed-win-${{ matrix.arch }}.exe
+            liteelsayed-win-${{ matrix.arch }}.zip
 
   release:
     needs: build

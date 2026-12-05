@@ -422,8 +422,10 @@
             const search = document.getElementById('repSearchInput').value.toLowerCase();
             
             const filtered = repsData.filter(r => repNm(r).toLowerCase().includes(search));
-            
-            if (filtered.length === 0) {
+            // مناديب بلا أي موقع مسجّل: يظهرون في القائمة بعلامة «لا يوجد موقع»
+            const noLoc = [...noLocationIds].filter(id => repNames[id] && String(repNames[id]).toLowerCase().includes(search));
+
+            if (filtered.length === 0 && noLoc.length === 0) {
                 container.innerHTML = `<div class="text-center text-slate-500 py-8 text-sm"><i class="fas fa-search block text-2xl mb-2 opacity-50"></i> ${repsData.length === 0 ? mapDiagHtml() : 'لم يتم العثور على نتائج'}</div>`;
                 return;
             }
@@ -451,6 +453,22 @@
                         <button class="text-slate-400 hover:text-indigo-600 transition-colors">
                             <i class="fas fa-crosshairs"></i>
                         </button>
+                    </div>
+                `;
+            });
+            noLoc.forEach(id => {
+                html += `
+                    <div class="flex items-center justify-between p-3 mb-2 rounded-xl border border-slate-100 dark:border-slate-800 opacity-70">
+                        <div class="flex items-center gap-3">
+                            <div class="relative">
+                                <div class="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center font-bold"><i class="fas fa-motorcycle"></i></div>
+                                <span class="absolute bottom-0 right-0 w-3.5 h-3.5 bg-slate-300 border-2 border-white dark:border-slate-800 rounded-full"></span>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-bold text-slate-800 dark:text-white m-0 leading-tight">${escH(repNames[id])}</h4>
+                                <span class="text-[10px] text-slate-500 dark:text-slate-400">لا يوجد موقع مسجّل</span>
+                            </div>
+                        </div>
                     </div>
                 `;
             });

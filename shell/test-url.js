@@ -1,10 +1,10 @@
 const { normalizeUrl } = require('./url');
 const cases = [
-  ['https://github.com/basemelsayed540/HALKK', 'https://basemelsayed540.github.io/HALKK/'],
+  ['https://github.com/owner/Repo', 'https://owner.github.io/Repo/'],
   ['github.com/Owner/Repo.git', 'https://owner.github.io/Repo/'],
   ['https://github.com/owner/owner.github.io', 'https://owner.github.io/'],
-  ['https://basemelsayed540.github.io/HALKK/', 'https://basemelsayed540.github.io/HALKK/'],
-  ['basemelsayed540.github.io/HALKK', 'https://basemelsayed540.github.io/HALKK'],
+  ['https://owner.github.io/Repo/', 'https://owner.github.io/Repo/'],
+  ['owner.github.io/Repo', 'https://owner.github.io/Repo'],
   ['  https://example.com  ', 'https://example.com/'],
 ];
 let bad = 0;

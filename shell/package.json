@@ -2,8 +2,8 @@
   "name": "litex-desktop",
   "version": "1.0.0",
   "private": true,
-  "description": "liteX - lightweight Windows shell that opens any web app link you enter",
-  "author": "liteX",
+  "description": "liteelsayed - lightweight Windows shell that opens any web app link you enter",
+  "author": "liteelsayed",
   "main": "main.js",
   "scripts": {
     "dist": "electron-builder --win portable --ia32 --x64 --publish never",
@@ -15,7 +15,7 @@
   },
   "build": {
     "appId": "com.litex.desktop",
-    "productName": "liteX",
+    "productName": "liteelsayed",
     "directories": { "output": "dist", "buildResources": "build" },
     "files": ["main.js", "url.js", "preload.js", "setup.html", "offline.html", "build/icon.png"],
     "compression": "maximum",
@@ -23,6 +23,6 @@
       "icon": "build/icon.ico",
       "target": [{ "target": "portable", "arch": ["ia32", "x64"] }]
     },
-    "portable": { "artifactName": "liteX-${arch}.exe" }
+    "portable": { "artifactName": "liteelsayed-${arch}.exe" }
   }
 }
