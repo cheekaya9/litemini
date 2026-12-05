@@ -25,6 +25,8 @@ function loadConfig() {
     const r = normalizeUrl(c && c.url);
     if (r.url) { appUrl = r.url; appOrigin = new URL(appUrl).origin; }
   } catch (_) {}
+  // first run (nothing saved yet): open the app link directly, no typing needed (still changeable from the menu)
+  if (!appUrl) { appUrl = DEFAULT_URL; appOrigin = new URL(appUrl).origin; }
 }
 function saveConfig(url) {
   try { fs.mkdirSync(path.dirname(cfgFile()), { recursive: true }); fs.writeFileSync(cfgFile(), JSON.stringify({ url })); return true; }
