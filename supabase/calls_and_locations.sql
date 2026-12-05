@@ -119,3 +119,23 @@ using (
 -- منع تكرار نفس المكالمة عند رفعها من هاتف المندوب
 create unique index if not exists call_logs_rep_number_time_uidx on public.call_logs (rep_name, number, call_time);
 create index if not exists call_logs_shipment_idx on public.call_logs (shipment_code);
+
+-- ===== آخر ظهور / المتصلون (للمدير فقط) =====
+create table if not exists public.user_presence (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  last_seen timestamptz not null default now()
+);
+alter table public.user_presence enable row level security;
+revoke all on public.user_presence from anon, authenticated;
+grant select on public.user_presence to authenticated;
+drop policy if exists "presence read admin" on public.user_presence;
+create policy "presence read admin" on public.user_presence for select to authenticated
+  using ((select public.my_role()) in ('admin','manager'));
+create or replace function public.touch_last_seen() returns void
+language sql security definer set search_path = public as $$
+  insert into public.user_presence(user_id, last_seen) values (auth.uid(), now())
+  on conflict (user_id) do update set last_seen = now()
+  where auth.uid() is not null;
+$$;
+revoke execute on function public.touch_last_seen() from public, anon;
+grant execute on function public.touch_last_seen() to authenticated;

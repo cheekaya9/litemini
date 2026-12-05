@@ -1136,6 +1136,14 @@
         .perm-none { font-size: 0.68rem; color: #94a3b8; }
 
         /* Daily filter dropdown */
+        .acc-online-count { display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:999px; font-size:.8rem; font-weight:700; background:rgba(16,185,129,.12); color:#047857; border:1px solid rgba(16,185,129,.3); }
+        .acc-online-count::before { content:""; width:8px; height:8px; border-radius:50%; background:#10b981; }
+        .acc-presence { display:inline-flex; align-items:center; gap:6px; font-size:.78rem; font-weight:600; white-space:nowrap; color:#64748b; }
+        .acc-presence::before { content:""; width:8px; height:8px; border-radius:50%; background:#94a3b8; flex-shrink:0; }
+        .acc-presence.online { color:#047857; }
+        .acc-presence.online::before { background:#10b981; box-shadow:0 0 0 3px rgba(16,185,129,.25); }
+        body[data-bs-theme="dark"] .acc-online-count { color:#34d399; background:rgba(52,211,153,.14); border-color:rgba(52,211,153,.35); }
+        body[data-bs-theme="dark"] .acc-presence.online { color:#34d399; }
         .daily-filter-select {
             border-radius: 10px; border: 1px solid #e2e8f0; padding: 4px 8px;
             font-size: 0.78rem; font-weight: 600; min-width: 100px;
@@ -2188,6 +2196,7 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
             <div id="accountsSection" class="accounts-section">
                 <div class="accounts-toolbar">
                     <button class="btn btn-primary rounded-pill" onclick="showAccountModal()"><i class="fas fa-plus me-1"></i> إضافة حساب</button>
+                    <span id="onlineCountBadge" class="acc-online-count" style="display:none"></span>
                     <button class="btn btn-outline-secondary rounded-pill" onclick="fetchAccounts()"><i class="fas fa-sync me-1"></i> تحديث</button>
                 </div>
                 <div class="accounts-table-wrap">
@@ -2198,6 +2207,7 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
                             <th>رقم الموبايل</th>
                             <th>النوع</th>
                             <th>الحالة</th>
+                            <th class="acc-presence-col" style="display:none">الاتصال</th>
                             <th>صلاحيات داتا انتري</th>
                             <th>الإجراءات</th>
                         </tr></thead>
@@ -7469,6 +7479,24 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
     // أنواع الحسابات: admin = المدير العام (يُنشأ من Authentication فقط) | manager = مدير | supervisor = مشرف | user | rep | follower | sender = الراسل
     var ROLE_NAMES = { admin: 'مدير عام', manager: 'مدير', supervisor: 'مشرف', user: 'مستخدم', rep: 'مندوب', follower: 'متابع', sender: 'الراسل' };
     function roleName(r) { return ROLE_NAMES[r] || r || ''; }
+    // نبضة الحضور: تسجّل آخر ظهور للحساب الحالي كل دقيقة أثناء فتح الصفحة
+    (function() {
+        var ok = false;
+        function ping() {
+            if (document.visibilityState === 'hidden' || !SUPABASE_HEADERS.Authorization) return schedule();
+            fetch(SUPABASE_BASE + '/rest/v1/rpc/touch_last_seen', { method: 'POST', headers: SUPABASE_HEADERS, body: '{}' })
+                .then(function(r) { ok = ok || r.ok; }).catch(function() {}).then(schedule);
+        }
+        var t = null;
+        function schedule() { clearTimeout(t); t = setTimeout(ping, ok ? 60000 : 8000); }
+        document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'visible') { clearTimeout(t); ping(); } });
+        schedule();
+    })();
+    // تحديث تلقائي لصفحة الحسابات كل 30 ثانية للمدير أثناء فتحها
+    setInterval(function() {
+        var tb = document.getElementById('tabAccounts');
+        if (tb && tb.classList.contains('active') && document.visibilityState === 'visible' && isFullAdmin()) fetchAccounts();
+    }, 30000);
     function isStaff(u) { u = u || currentUser; return !!u && ['admin', 'manager', 'supervisor'].indexOf(u.role) >= 0; }
     function isFullAdmin(u) { u = u || currentUser; return !!u && (u.role === 'admin' || u.role === 'manager'); }
     function accManageableRoles() {
@@ -7720,12 +7748,36 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
         } catch (e) { /* keep the last known list */ }
     }
 
+    // الاتصال: متصل = آخر ظهور خلال 5 دقائق (للمدير فقط)
+    var ONLINE_WINDOW_MS = 5 * 60 * 1000;
+    function presenceInfo(u) {
+        var t = u && u.last_seen ? new Date(u.last_seen).getTime() : 0;
+        if (!t) return { online: false, text: 'لم يدخل بعد' };
+        var d = Date.now() - t;
+        if (d < ONLINE_WINDOW_MS) return { online: true, text: 'متصل الآن' };
+        var m = Math.floor(d / 60000);
+        if (m < 60) return { online: false, text: 'آخر ظهور: منذ ' + m + ' دقيقة' };
+        var h = Math.floor(m / 60);
+        if (h < 24) return { online: false, text: 'آخر ظهور: منذ ' + h + ' ساعة' };
+        var dd = Math.floor(h / 24);
+        return { online: false, text: 'آخر ظهور: منذ ' + dd + ' يوم' };
+    }
     async function fetchAccounts() {        var tbody = document.getElementById('accountsTableBody');
         tbody.innerHTML = '<tr><td colspan="7" class="accounts-empty">جاري التحميل...</td></tr>';
         try {
             var res = await fetch(SUPABASE_BASE + '/rest/v1/profiles?select=*&order=created_at', { headers: SUPABASE_HEADERS });
             if (!res.ok) throw new Error('فشل تحميل الحسابات');
             var users = await res.json();
+            if (isFullAdmin()) {
+                try {
+                    var pres = await fetch(SUPABASE_BASE + '/rest/v1/user_presence?select=user_id,last_seen', { headers: SUPABASE_HEADERS });
+                    if (pres.ok) {
+                        var plist = await pres.json(), pmap = {};
+                        (plist || []).forEach(function(x) { pmap[x.user_id] = x.last_seen; });
+                        (users || []).forEach(function(u) { u.last_seen = pmap[u.id] || null; });
+                    }
+                } catch (e) {}
+            }
             repAccountNames = Array.from(new Set((users || [])
                 .filter(function(u) { return u && u.role === 'rep' && u.username && u.approved !== false; })
                 .map(function(u) { return normalize(u.username); })
@@ -7748,9 +7800,12 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
             var roleNames = ROLE_NAMES;
             var html = '';
             var idx = 0;
+            var showPresence = isFullAdmin();
+            var onlineNow = 0;
+            Array.prototype.forEach.call(document.querySelectorAll('.acc-presence-col'), function(th) { th.style.display = showPresence ? '' : 'none'; });
             sortedRoles.forEach(function(role) {
                 var list = groups[role];
-                html += '<tr class="acc-group-row"><td colspan="7">' + (roleNames[role] || role) + ' (' + list.length + ')</td></tr>';
+                html += '<tr class="acc-group-row"><td colspan="' + (showPresence ? 8 : 7) + '">' + (roleNames[role] || role) + ' (' + list.length + ')</td></tr>';
                 list.forEach(function(u) {
                     idx++;
                     var approved = u.approved;
@@ -7767,6 +7822,7 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
                         '<td>' + escapeHtml(u.phone || '') + '</td>' +
                         '<td>' + (roleNames[u.role] || escapeHtml(u.role || '')) + '</td>' +
                         '<td>' + badge + '</td>' +
+                        (showPresence ? (function() { var pi = presenceInfo(u); if (pi.online) onlineNow++; return '<td><span class="acc-presence' + (pi.online ? ' online' : '') + '">' + pi.text + '</span></td>'; })() : '') +
                         '<td>' + permBadges(u) + '</td>' +
                         '<td style="white-space:nowrap">' +
                         (!manageable ? '<span class="badge bg-secondary" style="font-size:0.65rem">' + (isAdmin ? 'غير قابل للتعديل' : (currentUser && u.id === currentUser.id) ? 'حسابك' : 'للعرض فقط') + '</span>' : approveBtn + ' ' +
@@ -7776,6 +7832,8 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
                 });
             });
             tbody.innerHTML = html;
+            var ob = document.getElementById('onlineCountBadge');
+            if (ob) { ob.style.display = showPresence ? 'inline-flex' : 'none'; ob.textContent = 'المتصلون الآن: ' + onlineNow; }
         } catch (err) {
             tbody.innerHTML = '<tr><td colspan="7" class="accounts-empty" style="color:#ef4444">خطأ: ' + escapeHtml(err.message) + '</td></tr>';
         }
