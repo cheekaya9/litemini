@@ -3,10 +3,11 @@
 <style>body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#071d44;color:#fff;font-family:Tahoma,Arial,sans-serif;text-align:center;padding:24px}
 button{margin:8px;background:#22c55e;color:#fff;border:0;border-radius:12px;padding:13px 26px;font-size:17px;cursor:pointer}button.s{background:rgba(255,255,255,.15)}
 code{direction:ltr;display:block;margin:10px 0;color:#9fb4dc;word-break:break-all}</style></head>
-<body><h2>تعذّر فتح الموقع</h2><p>اتأكد من الإنترنت ومن صحة الرابط، وجرّب تاني.</p><code id="c"></code>
+<body><h2>تعذّر فتح الموقع</h2><p>اتأكد من الإنترنت ومن صحة الرابط، وجرّب تاني.</p><code id="c"></code><code id="e" style="color:#fbbf24"></code><p id="h" style="font-size:14px;color:#cbd5e1;max-width:560px"></p>
 <div><button id="r">إعادة المحاولة</button><button class="s" id="ch">تغيير الرابط</button></div>
 <script>
-var q=new URLSearchParams(location.search).get('u')||'';document.getElementById('c').textContent=q;
+var P=new URLSearchParams(location.search),q=P.get('u')||'',er=P.get('e')||'';document.getElementById('c').textContent=q;document.getElementById('e').textContent=er;
+var hint='';if(/CERT_DATE/.test(er))hint='تاريخ أو وقت الجهاز غير صحيح. اضبط التاريخ والوقت (السنة الحالية) ثم أعد المحاولة.';else if(/CERT|SSL/.test(er))hint='الجهاز لا يثق بشهادة الموقع (ويندوز قديم). تأكد من التاريخ والوقت، وحدّث شهادات ويندوز أو راسلنا بالرمز الظاهر أعلاه.';else if(/NAME_NOT_RESOLVED|INTERNET_DISCONNECTED|CONNECTION/.test(er))hint='لا يوجد اتصال بالإنترنت أو الموقع غير متاح الآن.';document.getElementById('h').textContent=hint;
 document.getElementById('r').onclick=function(){if(window.litex)window.litex.open();};
 document.getElementById('ch').onclick=function(){if(window.litex)window.litex.changeLink();};
 setInterval(function(){if(navigator.onLine&&window.litex)window.litex.open();},10000);

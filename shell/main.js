@@ -43,8 +43,28 @@ function openApp() {
     if (win && !win.isDestroyed()) win.loadURL(appUrl, { extraHeaders: 'pragma: no-cache\ncache-control: no-cache\n' });
   });
 }
-function showOffline() {
-  if (win && !win.isDestroyed()) win.loadFile(path.join(__dirname, 'offline.html'), { query: { u: appUrl } });
+function showOffline(code, desc) {
+  if (win && !win.isDestroyed()) win.loadFile(path.join(__dirname, 'offline.html'), { query: { u: appUrl, e: desc ? (desc + ' (' + code + ')') : '' } });
+}
+
+// Windows 7/8 that no longer get updates often lack the newer root certificates (or have a wrong clock).
+// For OUR OWN hosts only (the app link, Supabase, the CDNs the pages use) we accept an "unknown root" /
+// "cannot check revocation" result instead of blocking the whole app. Wrong date, wrong host name, revoked, etc. stay blocked.
+const TRUSTED_HOST_RULES = ['.supabase.co', '.supabase.in', 'cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'unpkg.com', 'cdn.tailwindcss.com', 'code.jquery.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+const SOFT_CERT_ERRORS = ['net::ERR_CERT_AUTHORITY_INVALID', 'net::ERR_CERT_NO_REVOCATION_MECHANISM', 'net::ERR_CERT_UNABLE_TO_CHECK_REVOCATION'];
+function isTrustedHost(host) {
+  host = String(host || '').toLowerCase();
+  let appHost = '';
+  try { appHost = new URL(appUrl || DEFAULT_URL).hostname.toLowerCase(); } catch (_) {}
+  if (host === appHost || host === 'github.io' || host.endsWith('.github.io')) return host === appHost;
+  return TRUSTED_HOST_RULES.some((r) => (r.charAt(0) === '.' ? host.endsWith(r) : host === r));
+}
+function setupCertFallback() {
+  session.defaultSession.setCertificateVerifyProc((req, cb) => {
+    if (req.errorCode === 0) return cb(0);
+    if (isTrustedHost(req.hostname) && SOFT_CERT_ERRORS.indexOf(req.verificationResult) >= 0) return cb(0);
+    cb(-3);   // keep Chromium's own decision
+  });
 }
 
 
@@ -89,7 +109,7 @@ function createWindow() {
   });
   wc.on('page-title-updated', (e) => { e.preventDefault(); });   // keep the window title "liteX"
   wc.on('did-fail-load', (_e, code, _d, url, isMainFrame) => {
-    if (isMainFrame && code !== -3 && url && url.startsWith('http')) showOffline();
+    if (isMainFrame && code !== -3 && url && url.startsWith('http')) showOffline(code, _d);
   });
   wc.setWindowOpenHandler(({ url }) => {
     if (url === 'about:blank' || (appOrigin && url.startsWith(appOrigin))) return { action: 'allow' };
@@ -175,5 +195,5 @@ function setupDownloads() {
 }
 
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
-app.whenReady().then(() => { loadConfig(); setupDownloads(); createWindow(); });
+app.whenReady().then(() => { loadConfig(); setupCertFallback(); setupDownloads(); createWindow(); });
 app.on('window-all-closed', () => app.quit());
