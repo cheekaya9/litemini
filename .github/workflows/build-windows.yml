@@ -43,6 +43,9 @@ jobs:
         run: |
           Copy-Item package.json, index.html, desktop.js app/
           Copy-Item vendor app/vendor -Recurse
+          Copy-Item rep-dashboard.html, sender-dashboard.html, followup-dashboard.html, calls.html, live-map.html app/
+          Copy-Item assets app/assets -Recurse
+          Copy-Item zone app/zone -Recurse
 
       - name: Create the zip
         shell: pwsh
