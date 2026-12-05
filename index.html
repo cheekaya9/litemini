@@ -2083,39 +2083,39 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
             <div id="extraStatsContainer">
             <div class="toolbar-card" style="padding:0.35rem 0.5rem">
                 <div class="toolbar-stats-cards">
-                    <div class="toolbar-stat-card card-pending-delivery">
+                    <button type="button" class="toolbar-stat-card toolbar-stat-filter card-pending-delivery" data-stat-filter="stPending">
                         <i class="fas fa-truck-moving toolbar-stat-icon"></i>
                         <span class="toolbar-stat-label">قيد التوصيل</span>
                         <strong id="pendingDeliveryCount" class="toolbar-stat-value">0</strong>
-                    </div>
-                    <div class="toolbar-stat-card card-done">
+                    </button>
+                    <button type="button" class="toolbar-stat-card toolbar-stat-filter card-done" data-stat-filter="stDone">
                         <i class="fas fa-check-circle toolbar-stat-icon"></i>
                         <span class="toolbar-stat-label">تم</span>
                         <strong id="doneCount" class="toolbar-stat-value">0</strong>
                         <span id="doneSum" class="toolbar-stat-subvalue" style="font-size:0.6rem;font-weight:700;opacity:0.75;line-height:1">0</span>
-                    </div>
-                    <div class="toolbar-stat-card card-adjusted-price">
+                    </button>
+                    <button type="button" class="toolbar-stat-card toolbar-stat-filter card-adjusted-price" data-stat-filter="stAdjusted">
                         <i class="fas fa-tags toolbar-stat-icon"></i>
                         <span class="toolbar-stat-label">تعديل سعر</span>
                         <strong id="adjustedCount" class="toolbar-stat-value">0</strong>
                         <span id="adjustedSum" class="toolbar-stat-subvalue" style="font-size:0.6rem;font-weight:700;opacity:0.75;line-height:1">0</span>
-                    </div>
-                    <div class="toolbar-stat-card card-shipping">
+                    </button>
+                    <button type="button" class="toolbar-stat-card toolbar-stat-filter card-shipping" data-stat-filter="stShipping">
                         <i class="fas fa-shipping-fast toolbar-stat-icon"></i>
                         <span class="toolbar-stat-label">شحن</span>
                         <strong id="shippingCount" class="toolbar-stat-value">0</strong>
                         <span id="shippingSum" class="toolbar-stat-subvalue" style="font-size:0.6rem;font-weight:700;opacity:0.75;line-height:1">0</span>
-                    </div>
-                    <div class="toolbar-stat-card card-deferred">
+                    </button>
+                    <button type="button" class="toolbar-stat-card toolbar-stat-filter card-deferred" data-stat-filter="stDeferred">
                         <i class="fas fa-hourglass-half toolbar-stat-icon"></i>
                         <span class="toolbar-stat-label">مؤجل</span>
                         <strong id="deferredCount" class="toolbar-stat-value">0</strong>
-                    </div>
-                    <div class="toolbar-stat-card card-cancel">
+                    </button>
+                    <button type="button" class="toolbar-stat-card toolbar-stat-filter card-cancel" data-stat-filter="stCancel">
                         <i class="fas fa-ban toolbar-stat-icon"></i>
                         <span class="toolbar-stat-label">الغاء</span>
                         <strong id="cancelCount" class="toolbar-stat-value">0</strong>
-                    </div>
+                    </button>
                 </div>
             </div>
 
@@ -3160,6 +3160,16 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
         }
     }
 
+    // بطاقات الحالات القابلة للفلتر (قيد التوصيل / تم / تعديل سعر / شحن / مؤجل / الغاء)
+    var _statCountBase = null;
+    var _statStatusKeys = { stPending: 'قيد التوصيل', stDone: 'تم', stAdjusted: 'تعديل سعر', stShipping: 'شحن', stDeferred: 'مؤجل', stCancel: '*الغاء' };
+    function _statStatusMatch(key, r) {
+        var want = _statStatusKeys[key], st = r.status || '';
+        return want.charAt(0) === '*' ? st.indexOf(want.slice(1)) !== -1 : st === want;
+    }
+    // العمود الذي يومض في رأس الجدول لكل بطاقة
+    var _statFlashCol = { withRep: 'rep', withoutRep: 'rep', withoutPhone: 'phone', duplicate: 'phone', withoutAmount: 'amount',
+        stPending: 'status', stDone: 'status', stAdjusted: 'status', stShipping: 'status', stDeferred: 'status', stCancel: 'status' };
     function applyFilters() {
         const search = document.getElementById('globalSearchInput').value.toLowerCase();
         var colFilters = Object.entries(activeColumnFilters);
@@ -3167,7 +3177,8 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
         var cfKeys = colFilters.filter(function(e){ return e[1] && e[1].length; });
         var cfLen = cfKeys.length;
         if (colFilters.some(function(e){ return Array.isArray(e[1]) && e[1].length === 0; })) { currentDisplayData = []; currentTablePage = 1; updateStats(); requestRender(); updateClearFiltersBtnState(); return; }
-        let filtered = fullDataset.filter(r => {
+        _statCountBase = null;
+        const _passFn = r => {
             if(_archiveFilter === 'active' && r._archived) return false;
             if(_archiveFilter === 'archived' && !r._archived) return false;
             if(search && !r._search.includes(search)) return false;
@@ -3189,6 +3200,7 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
             if(activeStatsFilter === 'withoutPhone') return !r.phone && !r.altPhone;
             if(activeStatsFilter === 'withoutAmount') return !r.amount || isNaN(parseFloat(r.amount));
             if(activeStatsFilter === 'duplicate') return r._dup;
+            if(_statStatusKeys[activeStatsFilter] && !_statStatusMatch(activeStatsFilter, r)) return false;
             for (var fi = 0; fi < cfLen; fi++) {
                 var c = cfKeys[fi][0], v = cfKeys[fi][1];
                 if (Array.isArray(v)) {
@@ -3199,7 +3211,9 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
                 }
             }
             return true;
-        });
+        };
+        let filtered = fullDataset.filter(_passFn);
+        if (_statStatusKeys[activeStatsFilter]) { var _sv0 = activeStatsFilter; activeStatsFilter = 'visible'; _statCountBase = fullDataset.filter(_passFn); activeStatsFilter = _sv0; }
         currentDisplayData = filtered;
         currentTablePage = 1;
         updateStats(); requestRender();
@@ -3298,6 +3312,23 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
         var shippingSumEl = document.getElementById('shippingSum'); if (shippingSumEl) shippingSumEl.innerText = shippingSumVal.toLocaleString();
         document.getElementById('deferredCount').innerText = deferredVisible;
         document.getElementById('cancelCount').innerText = cancelVisible;
+        if (_statCountBase) {
+            var cb = { stPending: 0, stDone: 0, stAdjusted: 0, stShipping: 0, stDeferred: 0, stCancel: 0 }, sd = 0, sa = 0, ss = 0;
+            for (var bi = 0; bi < _statCountBase.length; bi++) {
+                var br = _statCountBase[bi], bs = br.status, bp = parseFloat(br.paid);
+                if (bs === 'قيد التوصيل') cb.stPending++;
+                else if (bs === 'تم') { cb.stDone++; if (!isNaN(bp)) sd += bp; }
+                else if (bs === 'تعديل سعر') { cb.stAdjusted++; if (!isNaN(bp)) sa += bp; }
+                else if (bs === 'شحن') { cb.stShipping++; if (!isNaN(bp)) ss += bp; }
+                else if (bs === 'مؤجل') cb.stDeferred++;
+                else if (bs && bs.indexOf('الغاء') !== -1) cb.stCancel++;
+            }
+            var setT = function (id, v) { var e = document.getElementById(id); if (e) e.innerText = v; };
+            setT('pendingDeliveryCount', cb.stPending); setT('doneCount', cb.stDone); setT('doneSum', sd.toLocaleString());
+            setT('adjustedCount', cb.stAdjusted); setT('adjustedSum', sa.toLocaleString());
+            setT('shippingCount', cb.stShipping); setT('shippingSum', ss.toLocaleString());
+            setT('deferredCount', cb.stDeferred); setT('cancelCount', cb.stCancel);
+        }
         document.getElementById('supplySum').innerText = supplySumVal.toLocaleString();
         document.getElementById('repCommSum').innerText = repCommVisible.toLocaleString();
         document.getElementById('collectionSum').innerText = (supplySumVal - repCommVisible).toLocaleString();
@@ -3359,6 +3390,7 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
             var c = ths[i].getAttribute('data-col');
             var on = false;
             try { var a = sbGet(c); on = !!(a && a.length); } catch (e) {}
+            if (!on && _statFlashCol[activeStatsFilter] === c) on = true;
             ths[i].classList.toggle('col-sbfilter', on);
         }
     }
@@ -6968,7 +7000,7 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
                 }
             });
         }
-        activeStatsFilter = b.dataset.statFilter; 
+        activeStatsFilter = (b.dataset.statFilter !== 'total' && b.dataset.statFilter !== 'visible' && b.dataset.statFilter === activeStatsFilter && _statFlashCol[activeStatsFilter]) ? 'visible' : b.dataset.statFilter; 
         applyFilters(); 
         if (b.dataset.statFilter === 'total') refreshSidebar();
     });
