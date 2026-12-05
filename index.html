@@ -7420,7 +7420,7 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
         try {
             clearTimeout(_refreshTimer);
             localStorage.setItem('user', JSON.stringify({ id: profile.id, username: profile.username, full_name: profile.username, phone: profile.phone, role: profile.role, approved: true }));
-            localStorage.setItem('halk_handoff', JSON.stringify({
+            localStorage.setItem('liteelsayed_handoff', JSON.stringify({
                 access_token: authData.access_token, refresh_token: authData.refresh_token,
                 expires_at: authData.expires_at || (Math.floor(Date.now() / 1000) + (authData.expires_in || 3600)), user: authData.user || null
             }));

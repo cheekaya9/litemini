@@ -1,4 +1,4 @@
-/* HALKK Android shell bridge — does nothing in a normal browser. */
+/* liteelsayed Android shell bridge — does nothing in a normal browser. */
 (function () {
     var N = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.HalkNative;
     if (!N) return;
@@ -109,9 +109,9 @@
         configure().then(function () {
             // first launch: ask for permissions so notifications and call sync work even without a shift
             var asked = false;
-            try { asked = localStorage.getItem('halk_perm_asked') === '1'; } catch (e) {}
+            try { asked = localStorage.getItem('liteelsayed_perm_asked') === '1' || localStorage.getItem('halk_perm_asked') === '1'; } catch (e) {}
             if (!asked && !(status.location && status.notifications && status.callLog)) {
-                try { localStorage.setItem('halk_perm_asked', '1'); } catch (e) {}
+                try { localStorage.setItem('liteelsayed_perm_asked', '1'); } catch (e) {}
                 setTimeout(function () { ensurePermissions().then(function () { return N.pollNow(); }); }, 1200);
             } else {
                 N.pollNow();

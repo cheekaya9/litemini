@@ -1,4 +1,4 @@
-/* HALKK - اتجاهات من عنوان الشحنة
+/* liteelsayed - اتجاهات من عنوان الشحنة
  * الاستخدام: <span class="detail-address addr-link" data-addr="..." onclick="event.stopPropagation();openAddressDirections(this)">
  * مابيلمسش أي داتا: بيقرأ نص العنوان بس ويفتح تطبيق الخرائط. */
 (function () {

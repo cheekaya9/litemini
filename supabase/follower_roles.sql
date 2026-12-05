@@ -1,4 +1,4 @@
--- أدوار صفحات halkk المنقولة: «follower» (متابع) + صلاحيات المندوب على شحناته
+-- أدوار صفحات المتابعة والمندوب: «follower» (متابع) + صلاحيات المندوب على شحناته
 alter table public.profiles drop constraint if exists profiles_role_check;
 alter table public.profiles add constraint profiles_role_check check (role in ('admin','user','rep','follower'));
 

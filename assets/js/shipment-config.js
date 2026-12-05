@@ -1,11 +1,11 @@
 /* إعدادات صفحات المندوب / المتابعة — موصولة بقاعدة بيانات وحسابات liteelsayed.
-   الجلسة تأتي من تسجيل الدخول في index.html (تسليم عبر localStorage.halk_handoff). */
+   الجلسة تأتي من تسجيل الدخول في index.html (تسليم عبر localStorage.liteelsayed_handoff). */
 var CONFIG = {
     SUPABASE_URL: 'https://qvrhiuziememutmafsak.supabase.co',
     SUPABASE_KEY: 'sb_publishable_WEaudIpaOBEAJkkhziDEJA_3hCJtQIm',
     TABLES: { SHIPMENTS: 'invoices', USERS: 'profiles' },
     DATE_FILTER_STORAGE_KEY: 'global-selected-abydet',
-    AUTH_STORAGE_KEY: 'halk-sb',
+    AUTH_STORAGE_KEY: 'liteelsayed-sb',
     HOME_PAGE: 'index.html',
     USER_PUBLIC_FIELDS: ['id', 'username', 'full_name', 'phone', 'role', 'approved'],
     SHIPMENT_SERVER_FIELDS: ['m','اسم العميل','العنوان','الزون','المنتج','الهاتف','هاتف بديل','المبلغ','الراسل','كود الشحنة','المندوب','الحالة','سبب الحالة','المدفوع','ملاحظات','التاريخ','الصافي','الشحن','عدد','تقفيل','عمولة المندوب','الموظف','حدث','اليومية','ارشيف']
@@ -14,8 +14,12 @@ var CONFIG = {
 /* ---------- الجلسة ---------- */
 (function prepareSession() {
     try {
-        var raw = localStorage.getItem('halk_handoff');
+        // ترحيل تلقائي من المفاتيح القديمة (حتى لا يخرج أحد من حسابه)
+        var oldSb = localStorage.getItem('halk-sb');
+        if (oldSb) { if (!localStorage.getItem(CONFIG.AUTH_STORAGE_KEY)) localStorage.setItem(CONFIG.AUTH_STORAGE_KEY, oldSb); localStorage.removeItem('halk-sb'); }
+        var raw = localStorage.getItem('liteelsayed_handoff') || localStorage.getItem('halk_handoff');
         if (!raw) return;
+        localStorage.removeItem('liteelsayed_handoff');
         localStorage.removeItem('halk_handoff');
         var h = JSON.parse(raw);
         if (!h || !h.access_token || !h.refresh_token) return;
