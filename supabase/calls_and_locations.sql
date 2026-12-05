@@ -139,3 +139,6 @@ language sql security definer set search_path = public as $$
 $$;
 revoke execute on function public.touch_last_seen() from public, anon;
 grant execute on function public.touch_last_seen() to authenticated;
+
+-- تنظيف سجل المكالمات: حذف ما هو أقدم من 90 يومًا يوميًا الساعة 03:50 (pg_cron)
+select cron.schedule('cleanup-call-logs', '50 3 * * *', $$delete from public.call_logs where call_time < now() - interval '90 days'$$);
