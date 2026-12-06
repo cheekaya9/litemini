@@ -82,6 +82,16 @@
             cancelFn = typeof fn === 'function' ? fn : null;
             cxEl.disabled = false; cxEl.textContent = 'إلغاء'; cxEl.style.display = cancelFn ? 'inline-block' : 'none';
         },
+        // عملية واحدة بطلب واحد (حفظ حساب / حذف ...): شريط يتقدّم تدريجيًا ثم يكتمل عند الانتهاء، ويرمي الخطأ كما هو
+        task: function (title, text, fn) {
+            var self = window.AppProgress, p = 10, t;
+            self.show({ title: title, text: text }); self.setPct(p);
+            t = setInterval(function () { p += (90 - p) * 0.12; self.setPct(p); }, 200);
+            return Promise.resolve().then(fn).then(function (v) {
+                clearInterval(t); self.setPct(100, 'تم');
+                return new Promise(function (res) { setTimeout(function () { self.hide(); res(v); }, 180); });
+            }, function (e) { clearInterval(t); self.hide(); throw e; });
+        },
         setText: function (t) { if (open && t != null) textEl.textContent = t; },
         setTitle: function (t) { if (open && t) titleEl.textContent = t; },
         hide: function () { if (!el) return; el.style.display = 'none'; open = false; cancelFn = null; },
