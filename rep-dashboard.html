@@ -136,7 +136,7 @@
         .followup-sent-card:hover { transform: scale(1.05); }
         .notif-btn { position: relative; }
         .notif-badge { position: absolute; top: -2px; right: -2px; background: #ef4444; color: white; font-size: 0.5rem; font-weight: 800; min-width: 16px; height: 16px; border-radius: 8px; display: flex; align-items: center; justify-content: center; padding: 0 3px; }
-        .notif-panel { position: absolute; top: 100%; left: 0; width: 300px; max-height: 360px; overflow-y: auto; background: white; border-radius: 16px; box-shadow: 0 12px 40px rgba(0,0,0,0.15); border: 1px solid rgba(148,163,184,0.15); z-index: 100; display: none; }
+        .notif-panel { position: fixed; top: 64px; left: 12px; width: min(300px, calc(100vw - 24px)); max-height: 360px; overflow-y: auto; background: white; border-radius: 16px; box-shadow: 0 12px 40px rgba(0,0,0,0.15); border: 1px solid rgba(148,163,184,0.15); z-index: 100; display: none; }
         .dark .notif-panel { background: #0f172a; border-color: rgba(148,163,184,0.1); }
         .notif-panel.show { display: block; }
         .notif-item { padding: 12px 14px; border-bottom: 1px solid rgba(148,163,184,0.1); font-size: 0.8rem; line-height: 1.5; }
@@ -698,7 +698,15 @@ body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#
     let notifOpen = false;
     function toggleNotifications() {
         notifOpen = !notifOpen;
-        document.getElementById('notifPanel').classList.toggle('show', notifOpen);
+        var _np = document.getElementById('notifPanel');
+        if (notifOpen) {
+            try { // تثبيت اللوحة تحت زر الجرس وداخل حدود الشاشة دائمًا
+                var _b = document.querySelector('.notif-btn').getBoundingClientRect(), _w = Math.min(300, window.innerWidth - 24);
+                _np.style.top = Math.round(_b.bottom + 6) + 'px';
+                _np.style.left = Math.round(Math.max(12, Math.min(_b.left, window.innerWidth - _w - 12))) + 'px';
+            } catch (e) {}
+        }
+        _np.classList.toggle('show', notifOpen);
     }
     document.addEventListener('click', (e) => {
         if (notifOpen && !e.target.closest('#notifPanel') && !e.target.closest('.notif-btn')) {
