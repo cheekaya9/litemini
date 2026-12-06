@@ -14,6 +14,7 @@
     <script src="vendor/jszip.min.js"></script>
     <script src="vendor/sweetalert2.min.js"></script>
     <script src="assets/js/ui-toast.js?v=2"></script>
+    <script src="assets/js/ui-progress.js?v=1"></script>
     <script src="vendor/qrcode.min.js"></script>
     <script src="vendor/d3.v7.min.js"></script>
     <style>
@@ -2655,7 +2656,22 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
 
     let _cancelRequested = false;
     function checkCancel() { if (_cancelRequested) throw new Error('CANCEL'); }
+    // نافذة التقدّم الموحّدة (assets/js/ui-progress.js): أول رسالة = العنوان، والتالية = سطر الخطوة
+    function _unifiedLoading(s, msg, pct, cancelFn) {
+        if (!s) { AppProgress.hide(); _cancelRequested = false; return; }
+        var hasPct = pct !== undefined && pct >= 0;
+        if (!AppProgress.isOpen()) { AppProgress.show({ title: msg || 'جاري التحميل...', text: 'جاري البدء...' }); if (hasPct) AppProgress.setPct(pct); }
+        else if (hasPct) AppProgress.setPct(pct, msg);
+        else if (msg !== undefined) AppProgress.setText(msg);
+        _cancelRequested = false;
+        if (typeof cancelFn === 'function') {
+            AppProgress.setCancel(function() { _cancelRequested = true; cancelFn(); });
+        } else {
+            AppProgress.setCancel(null);
+        }
+    }
     function showLoading(s, msg, pct, cancelFn) { 
+        if (window.AppProgress) return _unifiedLoading(s, msg, pct, cancelFn);
         const el = document.getElementById('globalLoading');
         if (!el) return;
         el.style.display = s ? 'flex' : 'none';
@@ -4343,7 +4359,9 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
             priceVal = result.value;
         }
         let count = 0;
-        selectedIds.forEach(id => {
+        const _ids = Array.from(selectedIds), _total = _ids.length;
+        AppProgress.show({ title: 'جاري تنفيذ التغييرات...', text: 'جاري تحديث الحالة إلى "' + status + '"...' });
+        const _step = (id) => {
             errorCache.delete(parseInt(id));
             const r = fullDataset.find(x => x._id == id);
             if (r && normalize(r.status) !== status) {
@@ -4415,7 +4433,26 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
                 _trackEmployeeEvent(r, touchedCols);
                 count++;
             }
-        });
+        };
+        try {
+            // المرحلة 1 (حتى 70%): تحديث الشحنات محليًا على دفعات حتى يظهر التقدّم
+            for (let i = 0; i < _total; i++) {
+                _step(_ids[i]);
+                if ((i + 1) % 20 === 0 || i === _total - 1) {
+                    AppProgress.set(i + 1, _total, 'جاري تحديث الحالة إلى "' + status + '"...', (i + 1) / _total * 70);
+                    await new Promise(res => setTimeout(res, 0));
+                }
+            }
+            // المرحلة 2 (70% → 100%): انتظار وصول التعديلات للخادم
+            const _peak = _syncInflight, _t0 = Date.now();
+            while (_syncInflight > 0 && Date.now() - _t0 < 60000) {
+                AppProgress.set(_total, _total, 'جاري حفظ التغييرات في الخادم...', 70 + 30 * (_peak - _syncInflight) / (_peak || 1));
+                await new Promise(res => setTimeout(res, 150));
+            }
+            AppProgress.set(_total, _total, 'تم', 100);
+        } finally {
+            AppProgress.hide();
+        }
         
         if (count > 0) {
             Swal.fire({ icon: 'success', title: `تم تحديث الحالة إلى "${status}" لـ ${count} شحنة`, toast: true, position: 'top-end', showConfirmButton: false, timer: 2000 });
