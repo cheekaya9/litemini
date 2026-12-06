@@ -22,3 +22,6 @@ begin
 end $$;
 revoke all on function public.set_rep_gps(uuid[], boolean) from public, anon;
 grant execute on function public.set_rep_gps(uuid[], boolean) to authenticated;
+
+-- حالة GPS على جهاز المندوب (يرسلها التطبيق: on / off / noperm) — تظهر للمدير فقط عبر user_presence
+alter table public.user_presence add column if not exists gps_state text;

@@ -1145,6 +1145,7 @@
         .acc-gps-sw.off { background:#94a3b8; justify-content:flex-end; }
         .acc-gps-knob { position:absolute; top:3px; width:22px; height:22px; border-radius:50%; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.3); transition:all .2s; }
         .acc-gps-sw.on .acc-gps-knob { right:3px; } .acc-gps-sw.off .acc-gps-knob { right:39px; }
+        .acc-gps-warn { margin-top:4px; font-size:.68rem; font-weight:800; color:#dc2626; }
         .acc-gps-sw:hover { filter:brightness(1.06); }
         .acc-presence { display:inline-flex; align-items:center; gap:6px; font-size:.78rem; font-weight:600; white-space:nowrap; color:#64748b; }
         .acc-presence::before { content:""; width:8px; height:8px; border-radius:50%; background:#94a3b8; flex-shrink:0; }
@@ -7783,7 +7784,14 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
     function gpsCell(u) {
         if (u.role !== 'rep') return '<span class="text-muted">—</span>';
         var on = u.gps_enabled !== false;
-        return '<button type="button" class="acc-gps-sw ' + (on ? 'on' : 'off') + '" role="switch" aria-checked="' + on + '" onclick="setRepGps(\'' + u.id + '\', ' + (!on) + ')" title="' + (on ? 'إيقاف GPS لهذا المندوب' : 'تشغيل GPS لهذا المندوب') + '"><span class="acc-gps-knob"></span><span class="acc-gps-txt">' + (on ? 'ON' : 'OFF') + '</span></button>';
+        return '<button type="button" class="acc-gps-sw ' + (on ? 'on' : 'off') + '" role="switch" aria-checked="' + on + '" onclick="setRepGps(\'' + u.id + '\', ' + (!on) + ')" title="' + (on ? 'إيقاف GPS لهذا المندوب' : 'تشغيل GPS لهذا المندوب') + '"><span class="acc-gps-knob"></span><span class="acc-gps-txt">' + (on ? 'ON' : 'OFF') + '</span></button>' + gpsWarn(u, on);
+    }
+    // شارة حمراء: صلاحيته ON لكن GPS مغلق/الإذن مسحوب على جهازه (آخر إشارة خلال 10 دقائق)
+    function gpsWarn(u, on) {
+        if (!on || (u.gps_state !== 'off' && u.gps_state !== 'noperm')) return '';
+        var t = u.last_seen ? new Date(u.last_seen).getTime() : 0;
+        if (!t || Date.now() - t > 10 * 60000) return '';
+        return '<div class="acc-gps-warn">' + (u.gps_state === 'noperm' ? 'الإذن مسحوب' : 'مغلق بالجهاز') + '</div>';
     }
     async function setRepGps(id, enabled) {
         try {
@@ -7800,11 +7808,12 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
             var users = await res.json();
             if (isFullAdmin()) {
                 try {
-                    var pres = await fetch(SUPABASE_BASE + '/rest/v1/user_presence?select=user_id,last_seen', { headers: SUPABASE_HEADERS });
+                    var pres = await fetch(SUPABASE_BASE + '/rest/v1/user_presence?select=user_id,last_seen,gps_state', { headers: SUPABASE_HEADERS });
                     if (pres.ok) {
                         var plist = await pres.json(), pmap = {};
-                        (plist || []).forEach(function(x) { pmap[x.user_id] = x.last_seen; });
-                        (users || []).forEach(function(u) { u.last_seen = pmap[u.id] || null; });
+                        var gmap = {};
+                        (plist || []).forEach(function(x) { pmap[x.user_id] = x.last_seen; gmap[x.user_id] = x.gps_state || null; });
+                        (users || []).forEach(function(u) { u.last_seen = pmap[u.id] || null; u.gps_state = gmap[u.id] || null; });
                     }
                 } catch (e) {}
             }

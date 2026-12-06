@@ -117,7 +117,8 @@ Deno.serve(async (req) => {
     if (!me || me.role !== "rep" || !me.approved) return json({ error: "unauthorized" }, 403);
     await admin.from("rep_devices").update({ last_seen: new Date().toISOString() }).eq("id", dev.id);
     // آخر ظهور للمندوب (يظهر للمدير فقط) حتى لو كانت الشاشة مغلقة
-    await admin.from("user_presence").upsert({ user_id: me.id, last_seen: new Date().toISOString() });
+    const gst = String(body.gps_state ?? "");
+    await admin.from("user_presence").upsert({ user_id: me.id, last_seen: new Date().toISOString(), ...(["on", "off", "noperm"].includes(gst) ? { gps_state: gst } : {}) });
     if (body.init === true) {
       const { data: m } = await admin.from("rep_notifications").select("id").eq("rep_name", me.username).order("id", { ascending: false }).limit(1);
       return json({ max: (m && m[0] && m[0].id) || 0, gps: me.gps_enabled !== false });

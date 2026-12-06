@@ -57,6 +57,13 @@ public class MainActivity extends Activity {
     private String appUrl = "";
     private ValueCallback<Uri[]> fileCallback;
     private boolean errorShown = false;
+    private LinearLayout gate;
+    private TextView gateTitle, gateMsg;
+    private Button gateBtn;
+    private String gateMode = "";
+    private boolean permAsked = false;
+    private final android.os.Handler gateH = new android.os.Handler();
+    private final Runnable gateTick = new Runnable() { public void run() { updateGate(); gateH.postDelayed(this, 2000); } };
 
     // ---------- UI ----------
     /** يطلب الأذونات عند أول تشغيل: الإشعارات وسجل المكالمات والموقع (ما يُمنح لا يُسأل عنه مرة ثانية). */
@@ -91,12 +98,88 @@ public class MainActivity extends Activity {
 
         web = new WebView(this);
         root.addView(web, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        setContentView(root);
+        android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
+        frame.addView(root, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        buildGate();
+        frame.addView(gate, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(frame);
 
         setupWebView();
 
         refreshApp(false);
     }
+
+    // ---------- حجب البيانات حتى يشغّل المندوب GPS ----------
+    private void buildGate() {
+        gate = new LinearLayout(this);
+        gate.setOrientation(LinearLayout.VERTICAL);
+        gate.setGravity(Gravity.CENTER);
+        gate.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        gate.setBackgroundColor(Color.parseColor("#071d44"));
+        gate.setPadding(dp(28), dp(28), dp(28), dp(28));
+        gate.setClickable(true);   // يمنع اللمس من الوصول للصفحة تحته
+        gate.setVisibility(View.GONE);
+        gateTitle = new TextView(this);
+        gateTitle.setTextColor(Color.WHITE); gateTitle.setTextSize(22); gateTitle.setGravity(Gravity.CENTER);
+        gateTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+        gateMsg = new TextView(this);
+        gateMsg.setTextColor(Color.parseColor("#cbd5e1")); gateMsg.setTextSize(15); gateMsg.setGravity(Gravity.CENTER);
+        gateMsg.setPadding(0, dp(14), 0, dp(24));
+        gateBtn = new Button(this);
+        gateBtn.setTextColor(Color.WHITE); gateBtn.setTextSize(16); gateBtn.setAllCaps(false);
+        gateBtn.setBackgroundColor(Color.parseColor("#10b981"));
+        gateBtn.setPadding(dp(28), dp(10), dp(28), dp(10));
+        gateBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { onGateClick(); } });
+        gate.addView(gateTitle); gate.addView(gateMsg); gate.addView(gateBtn);
+    }
+
+    /** "" = لا حجب، "perm" = إذن الموقع ناقص، "off" = GPS مغلق. الحجب فقط لمندوب مسجّل دخوله وصلاحيته ON */
+    private String gateNeeded() {
+        try {
+            SharedPreferences tp = getSharedPreferences(TrackingService.PREFS, MODE_PRIVATE);
+            if (tp.getString(TrackingService.K_TOKEN, "").length() < 32) return "";
+            if (!tp.getBoolean(TrackingService.K_GPS_ALLOWED, true)) return "";
+            if (!has("android.permission.ACCESS_FINE_LOCATION")) return "perm";
+            android.location.LocationManager lm = (android.location.LocationManager) getSystemService(Context.LOCATION_SERVICE);
+            boolean en = lm.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER) || lm.isProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER);
+            return en ? "" : "off";
+        } catch (Throwable t) { return ""; }
+    }
+
+    private void updateGate() {
+        if (gate == null) return;
+        String m = gateNeeded();
+        gateMode = m;
+        if (m.isEmpty()) { gate.setVisibility(View.GONE); return; }
+        if (m.equals("perm")) {
+            gateTitle.setText("إذن الموقع مطلوب");
+            gateMsg.setText("لا يمكن فتح بيانات الشحنات قبل السماح للتطبيق باستخدام الموقع.");
+            gateBtn.setText("السماح بالموقع");
+        } else {
+            gateTitle.setText("شغّل GPS للمتابعة");
+            gateMsg.setText("GPS مغلق على جهازك. لا يمكن فتح بيانات الشحنات قبل تشغيله.");
+            gateBtn.setText("تشغيل GPS");
+        }
+        gate.setVisibility(View.VISIBLE);
+    }
+
+    private void onGateClick() {
+        try {
+            if (gateMode.equals("perm")) {
+                if (Build.VERSION.SDK_INT >= 23 && permAsked && !shouldShowRequestPermissionRationale("android.permission.ACCESS_FINE_LOCATION")) {
+                    startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+                } else {
+                    permAsked = true;
+                    requestPermissions(new String[]{"android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION"}, 79);
+                }
+            } else if (gateMode.equals("off")) {
+                startActivity(new Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS));
+            }
+        } catch (Throwable ignore) {}
+    }
+
+    @Override protected void onResume() { super.onResume(); gateH.post(gateTick); }
+    @Override protected void onPause() { gateH.removeCallbacks(gateTick); super.onPause(); }
 
     private Button barButton(String text, String color) {
         Button b = new Button(this);
@@ -302,6 +385,7 @@ public class MainActivity extends Activity {
 
     @Override
     public boolean onKeyDown(int code, KeyEvent e) {
+        if (code == KeyEvent.KEYCODE_BACK && gate != null && gate.getVisibility() == View.VISIBLE) { moveTaskToBack(true); return true; }
         if (code == KeyEvent.KEYCODE_BACK && web.canGoBack()) { web.goBack(); return true; }
         return super.onKeyDown(code, e);
     }

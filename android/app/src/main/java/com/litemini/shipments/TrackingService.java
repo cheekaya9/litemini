@@ -47,6 +47,10 @@ public class TrackingService extends Service {
     private long lastNotifPoll = 0;
     private int notifSeq = 9000;
     // call-log sync (proof that the rep really phoned the customer): only calls to numbers of the rep's own shipments are uploaded
+    static final String K_GPS_ALLOWED = "gpsAllowed";   // يقرؤها MainActivity لحجب الشاشة حتى يشغّل المندوب GPS
+    private static final String CH_GPS = "gpsalert";
+    private long lastGpsAlert = 0;
+    private boolean gpsAlerted = false;
     private static final String K_CALLTS = "callts", K_CALLSENT = "callsent";
     private static final long CALL_EVERY_MS = 60 * 1000L;
     private long lastCallSync = 0, numbersAt = 0;
@@ -86,6 +90,7 @@ public class TrackingService extends Service {
     public void onCreate() {
         super.onCreate();
         sp = getSharedPreferences(PREFS, MODE_PRIVATE);
+        gpsOn = sp.getBoolean(K_GPS_ALLOWED, true);
         lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
         main = new Handler(Looper.getMainLooper());
     }
@@ -108,7 +113,75 @@ public class TrackingService extends Service {
             if (best != null && System.currentTimeMillis() - best.getTime() < 5 * 60 * 1000L) onFix(best);
         } catch (Throwable ignore) {}
         startUploader();
+        try { registerReceiver(provRx, new android.content.IntentFilter(LocationManager.PROVIDERS_CHANGED_ACTION)); } catch (Throwable ignore) {}
+        checkDevice();
         return START_STICKY;
+    }
+
+    /** حالة GPS على الجهاز: on / off / noperm */
+    private String devState() {
+        try {
+            if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission("android.permission.ACCESS_FINE_LOCATION") != android.content.pm.PackageManager.PERMISSION_GRANTED
+                    && checkSelfPermission("android.permission.ACCESS_COARSE_LOCATION") != android.content.pm.PackageManager.PERMISSION_GRANTED) return "noperm";
+            boolean en = lm.isProviderEnabled(LocationManager.GPS_PROVIDER) || lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER);
+            return en ? "on" : "off";
+        } catch (Throwable t) { return "on"; }
+    }
+
+    private final android.content.BroadcastReceiver provRx = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) { checkDevice(); }
+    };
+
+    /** (على الخيط الرئيسي) إن أُغلق GPS والمدير سامح بالتتبع: إشعار عاجل يتكرر كل 5 دقائق، وعند إعادة تشغيله يُستأنف التتبع */
+    private void checkDevice() {
+        if (!running) return;
+        if (!gpsOn) { cancelGpsAlert(); return; }
+        String st = devState();
+        if ("on".equals(st)) {
+            if (gpsAlerted) {
+                cancelGpsAlert();
+                stopUpdates();
+                Location b = startUpdates();
+                if (b != null && System.currentTimeMillis() - b.getTime() < 5 * 60 * 1000L) onFix(b);
+            } else if (!updatesOn) {
+                Location b = startUpdates();
+                if (b != null && System.currentTimeMillis() - b.getTime() < 5 * 60 * 1000L) onFix(b);
+            }
+        } else {
+            if (updatesOn) stopUpdates();
+            long now = System.currentTimeMillis();
+            if (!gpsAlerted || now - lastGpsAlert > 5 * 60 * 1000L) { lastGpsAlert = now; gpsAlerted = true; showGpsAlert(st); }
+        }
+    }
+
+    private void cancelGpsAlert() {
+        if (!gpsAlerted) return;
+        gpsAlerted = false;
+        try { ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).cancel(4712); } catch (Throwable ignore) {}
+    }
+
+    private void showGpsAlert(String st) {
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CH_GPS) == null) {
+                NotificationChannel ch = new NotificationChannel(CH_GPS, "تنبيه إغلاق GPS", NotificationManager.IMPORTANCE_HIGH);
+                ch.enableVibration(true);
+                ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+                nm.createNotificationChannel(ch);
+            }
+            boolean noperm = "noperm".equals(st);
+            Intent open = noperm ? new Intent(this, MainActivity.class) : new Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS);
+            open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            int fl = Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT : PendingIntent.FLAG_UPDATE_CURRENT;
+            PendingIntent pi = PendingIntent.getActivity(this, 4712, open, fl);
+            String text = noperm ? "إذن الموقع مسحوب — اضغط لفتح التطبيق وتفعيله" : "GPS مغلق على جهازك — اضغط لتشغيله الآن";
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CH_GPS) : new Notification.Builder(this);
+            b.setContentTitle("⚠ تتبع الموقع متوقف").setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))
+                    .setSmallIcon(android.R.drawable.ic_dialog_alert).setOngoing(true).setContentIntent(pi)
+                    .setVisibility(Notification.VISIBILITY_PUBLIC);
+            if (Build.VERSION.SDK_INT < 26) { b.setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL); }
+            nm.notify(4712, b.build());
+        } catch (Throwable ignore) {}
     }
 
     /** يسجّل تحديثات الموقع ويرجع آخر موقع معروف */
@@ -137,6 +210,7 @@ public class TrackingService extends Service {
     private void applyGps(final boolean on) {
         if (on == gpsOn) return;
         gpsOn = on;
+        sp.edit().putBoolean(K_GPS_ALLOWED, on).apply();
         if (!on) synchronized (this) { sp.edit().remove(K_QUEUE).apply(); }
         main.post(new Runnable() { public void run() {
             if (!running) return;
@@ -208,6 +282,7 @@ public class TrackingService extends Service {
                     try {
                         synchronized (TrackingService.this) { TrackingService.this.wait(20000L); }
                         flush();
+                        main.post(new Runnable() { public void run() { checkDevice(); } });
                         if (System.currentTimeMillis() - lastNotifPoll >= NOTIF_EVERY_MS) { lastNotifPoll = System.currentTimeMillis(); pollNotifications(); }
                         if (System.currentTimeMillis() - lastCallSync >= CALL_EVERY_MS) { lastCallSync = System.currentTimeMillis(); syncCalls(); }
                     } catch (InterruptedException e) { return; } catch (Throwable ignore) {}
@@ -377,6 +452,7 @@ public class TrackingService extends Service {
             JSONObject req = new JSONObject();
             req.put("action", "notifications");
             req.put("token", token);
+            req.put("gps_state", devState());
             if (nid < 0) {
                 req.put("init", true);                      // first run: start from the latest id, don't flood the rep with old ones
                 JSONObject r = callTrack(req);
@@ -477,6 +553,8 @@ public class TrackingService extends Service {
     @Override
     public void onDestroy() {
         running = false;
+        try { unregisterReceiver(provRx); } catch (Throwable ignore) {}
+        try { ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).cancel(4712); } catch (Throwable ignore) {}
         try { lm.removeUpdates(listener); } catch (Throwable ignore) {}
         try { if (wl != null && wl.isHeld()) wl.release(); } catch (Throwable ignore) {}
         try { if (uploader != null) uploader.interrupt(); } catch (Throwable ignore) {}
