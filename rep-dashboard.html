@@ -384,6 +384,12 @@ body.dark #adminTabBar{background:#0f172a;border-top-color:#1e293b}
 .adm-title{font-size:1.15rem;font-weight:800;color:#0f172a;margin:0 0 10px}
 body.dark .adm-title{color:#f8fafc}
 .adm-add{width:100%;border:0;border-radius:12px;background:#2563eb;color:#fff;font-family:inherit;font-weight:700;font-size:14px;padding:10px;margin-bottom:10px;cursor:pointer}
+.adm-grp{display:flex;align-items:center;gap:8px;margin:14px 2px 8px;font-weight:800;font-size:.95rem;color:#334155}
+.adm-grp i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.adm-grp b{margin-inline-start:auto;font-size:.75rem;font-weight:700;background:#e2e8f0;color:#475569;border-radius:999px;padding:1px 10px}
+body.dark .adm-grp{color:#cbd5e1}body.dark .adm-grp b{background:#1e293b;color:#94a3b8}
+.adm-seen{font-size:.74rem;margin-top:2px;color:#94a3b8;display:flex;align-items:center;gap:5px}
+.adm-seen.now{color:#10b981;font-weight:700}.adm-seen .dt{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
 .adm-card{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin-bottom:8px}
 body.dark .adm-card{background:#0f172a;border-color:#1e293b}
 .adm-nm{font-weight:800;font-size:14px;color:#0f172a}body.dark .adm-nm{color:#f8fafc}
@@ -2339,17 +2345,33 @@ body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#
                     } catch (e) {}
                 }
                 if (!list.length) { box.innerHTML = '<div class="adm-sub">لا توجد حسابات بعد</div>'; return; }
-                box.innerHTML = list.map(function(u) {
-                    var isAdm = !canManage(u);
-                    return '<div class="adm-card"><div><div class="adm-nm">' + esc(u.username) +
-                        '<span class="adm-role" style="background:' + (ROLE_COLORS[u.role] || '#64748b') + '">' + esc(ROLE_NAMES[u.role] || u.role) + '</span>' +
-                        (u.approved ? '' : '<span class="adm-off">غير مفعّل</span>') + '</div><div class="adm-sub">' + esc(u.phone || '') + '</div></div>' +
-                        (isAdm ? '' : '<div class="adm-acts">' + gpsBlock(u) + '<button type="button" class="adm-ib" title="تعديل" data-a="edit" data-id="' + esc(u.id) + '"><i class="fas fa-edit"></i></button>' +
-                        (CAN_DELETE ? '<button type="button" class="adm-ib del" title="حذف" data-a="del" data-id="' + esc(u.id) + '"><i class="fas fa-trash"></i></button>' : '') + '</div>') + '</div>';
-                }).join('');
+                var html = '', cur = null, cnt = {};
+                list.forEach(function(u) { cnt[u.role] = (cnt[u.role] || 0) + 1; });
+                list.forEach(function(u) {
+                    if (u.role !== cur) { cur = u.role; html += '<div class="adm-grp"><i style="background:' + (ROLE_COLORS[u.role] || '#64748b') + '"></i>' + esc(GROUP_NAMES[u.role] || ROLE_NAMES[u.role] || u.role) + '<b>' + cnt[u.role] + '</b></div>'; }
+                    html += accCard(u);
+                });
+                box.innerHTML = html;
             } catch (err) {
                 box.innerHTML = '<div class="adm-sub" style="color:#ef4444">تعذر تحميل الحسابات: ' + esc(err.message || err) + '</div>';
             }
+        }
+        var GROUP_NAMES = { admin: 'المدير العام', manager: 'المديرون', supervisor: 'المشرفون', user: 'المستخدمون', rep: 'المندوبون', follower: 'المتابعون', sender: 'الراسلون' };
+        function seenText(u) {
+            if (!CAN_GPS) return '';
+            if (!u.last_seen) return '<div class="adm-seen"><span class="dt"></span>لم يدخل بعد</div>';
+            var m = Math.max(0, Math.round((Date.now() - new Date(u.last_seen).getTime()) / 60000));
+            if (m < 3) return '<div class="adm-seen now"><span class="dt"></span>متصل الآن</div>';
+            var t = m < 60 ? 'منذ ' + m + ' دقيقة' : m < 1440 ? 'منذ ' + Math.floor(m / 60) + ' ساعة' : 'منذ ' + Math.floor(m / 1440) + ' يوم';
+            return '<div class="adm-seen"><span class="dt"></span>آخر ظهور: ' + t + '</div>';
+        }
+        function accCard(u) {
+        var isAdm = !canManage(u);
+        return '<div class="adm-card"><div><div class="adm-nm">' + esc(u.username) +
+                        '<span class="adm-role" style="background:' + (ROLE_COLORS[u.role] || '#64748b') + '">' + esc(ROLE_NAMES[u.role] || u.role) + '</span>' +
+                        (u.approved ? '' : '<span class="adm-off">غير مفعّل</span>') + '</div><div class="adm-sub">' + esc(u.phone || '') + '</div>' + seenText(u) + '</div>' +
+                        (isAdm ? '' : '<div class="adm-acts">' + gpsBlock(u) + '<button type="button" class="adm-ib" title="تعديل" data-a="edit" data-id="' + esc(u.id) + '"><i class="fas fa-edit"></i></button>' +
+                        (CAN_DELETE ? '<button type="button" class="adm-ib del" title="حذف" data-a="del" data-id="' + esc(u.id) + '"><i class="fas fa-trash"></i></button>' : '') + '</div>') + '</div>';
         }
         // زر تشغيل/إيقاف GPS لحساب المندوب + شارة «مغلق بالجهاز» (صلاحيته ON لكن GPS الجهاز مغلق، وآخر إشارة خلال 10 دقائق)
         function gpsBlock(u) {
