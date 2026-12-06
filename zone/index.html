@@ -43,7 +43,7 @@ tr.sl td{outline-color:var(--g)}
 @keyframes mvb{0%,100%{background:#ffd600;color:#222;box-shadow:0 0 10px 2px #ffd600}50%{background:transparent;color:var(--p);box-shadow:none}}
 button.blk{animation:mvb 1s infinite;font-weight:bold;border-color:#e0b800}
 @media (prefers-reduced-motion:reduce){button.blk{animation:none;background:#ffd600;color:#222}}
-.mpf{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;margin:8px 0}.mpf .fr{display:flex;flex-direction:column;gap:4px;min-width:110px;flex:1 1 110px}.mpf .fl{background:#3b82f6;color:#fff;padding:3px 8px;border-radius:6px;font-weight:700;font-size:13px;text-align:center}.mpbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 10px}.mpcard{background:rgba(59,130,246,.15);border:1px solid #3b82f6;border-radius:10px;padding:5px 14px;font-weight:700;white-space:nowrap}.mpcard b{color:#3b82f6;font-size:18px}.mpf select{border:2px solid #3b82f6;padding:4px 2px;font-size:12px;text-overflow:ellipsis}.mpf select.nosel{border-color:#ef4444}.mpf .fr:has(select.nosel) .fl{background:#ef4444}.mpf .fr select{width:100%}.mpf .fr label{text-align:center}.mpf .fr small{word-break:break-word}.dlg h3{color:var(--t)}
+.mpf{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;margin:8px 0}.mpf .fr{display:flex;flex-direction:column;gap:4px;min-width:110px;flex:1 1 110px}.mpf .fl{background:#3b82f6;color:#fff;padding:3px 8px;border-radius:6px;font-weight:700;font-size:13px;text-align:center}.mpbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 10px}.mpcard{background:rgba(59,130,246,.15);border:1px solid #3b82f6;border-radius:10px;padding:5px 14px;font-weight:700;white-space:nowrap}.mpcard b{color:#3b82f6;font-size:18px}.mpf select{border:2px solid #3b82f6;padding:4px 2px;font-size:12px;text-overflow:ellipsis}.mpf select.nosel{border-color:#ef4444}.mpf .fr:has(select.nosel) .fl{background:#ef4444}.mpf .fr select{width:100%;max-width:100%}.mpf select option{white-space:normal}.mpf .fr label{text-align:center}.pv .pvck{width:26px;text-align:center;padding:0 4px}.pv tr.pvoff td{opacity:.4;text-decoration:line-through}.pv tr.pvoff td.pvck{opacity:1;text-decoration:none}.mpf .fr small{word-break:break-word}.dlg h3{color:var(--t)}
 .mp,details{border-radius:14px}
 details{background:var(--c);border:1px solid var(--b);padding:8px 14px;margin:8px 0}summary{cursor:pointer;font-weight:600}
 small{color:var(--mut);opacity:1}
@@ -880,10 +880,11 @@ const saveCWi=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}db
 const saveCW=()=>saveCWi('cw',CW);
 let SEL=new Set();const vis=x=>!((F!='all'&&x.s!=F)||!rowOk(x));
 const $=id=>document.getElementById(id),e=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
-const save=()=>db0('put',{w:RW,t:RT,k:RK,b:RB,g:RG,h:RH,q:RQ,u:Date.now()},DAY).then(()=>{SY.dirty.add(DAY);saveDirty();kick(1200);bkNote();asched();return days()},()=>alert('المتصفح مانع الحفظ الدائم، البيانات هتفضل لحد ما تقفل الصفحة'));
+const save=()=>db0('put',{w:RW,t:RT,k:RK,b:RB,g:RG,h:RH,q:RQ,u:Date.now()},DAY).then(()=>{SY.dirty.add(DAY);saveDirty();kick(1200);bkNote();asched();return days(true)},()=>alert('المتصفح مانع الحفظ الدائم، البيانات هتفضل لحد ما تقفل الصفحة'));
 async function goDay(d){Object.keys(CFV).forEach(k=>delete CFV[k]);let v=null;if(d&&isDay(d)){let n0;do{n0=MV[d]||0;v=await db('get',d).catch(()=>0)}while((MV[d]||0)!=n0);DAY=d}else DAY=today();if(Array.isArray(v)){RW=v;RT=[];RK=[];RB=[];RG=[];RH=[];RQ=[]}else{RW=(v&&v.w)||[];RT=(v&&v.t)||[];RK=(v&&v.k)||[];RB=(v&&v.b)||[];RG=(v&&v.g)||[];RH=(v&&v.h)||[];RQ=(v&&v.q)||[]}R=TAB=='w'?RW:TAB=='t'?RT:TAB=='k'?RK:TAB=='b'?RB:TAB=='g'?RG:TAB=='h'?RH:RQ;F='all';SF='';SEL.clear();gReset();draw();await days();if(SY.started&&d&&isDay(d)){SY.pullDay=DAY;kick(100)}}
 function tab(t){TAB=t;NC=t=='q'?NCQ:NC10;R=t=='w'?RW:t=='t'?RT:t=='k'?RK:t=='b'?RB:t=='g'?RG:t=='h'?RH:RQ;F='all';SF='';TQ='';if($('tq'))$('tq').value='';SEL.clear();gReset();draw();updSel()}
-const cnt=r=>Array.isArray(r)?r.length:((r.w||[]).length+(r.t||[]).length+(r.k||[]).length+(r.b||[]).length+(r.g||[]).length+(r.h||[]).length+(r.q||[]).length);
+let DCACHE=null;
+const cnt=r=>Array.isArray(r)?r.length:r._c!=null?r._c:((r.w||[]).length+(r.t||[]).length+(r.k||[]).length+(r.b||[]).length+(r.g||[]).length+(r.h||[]).length+(r.q||[]).length);
 async function refreshApp(){const b=$('rfb');if(b){b.disabled=true;b.textContent='⏳ جاري التحديث...'}
  try{await Promise.race([syncCycle(),new Promise(r=>setTimeout(r,4000))])}catch(e){}
  if(!BR){try{if('serviceWorker' in navigator){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()))}}catch(e){}
@@ -896,7 +897,11 @@ function archUI(n){const f=$('afb'),b=$('darc');if(f){f.className='afb '+(AV=='r
 async function togAV(){const old=AV;AV=AV=='a'?'r':'a';const L=await days();if(!L.length&&AV=='r'){AV=old;await days();toast('لا توجد يوميات مؤرشفة');return}if(GED)gCommit();await goDay(L.length?L[0][0]:'')}
 async function archDay(){const d=DAY;if(!CAPS().e||!d||!isDay(d))return;const on=!ARCH.has(d);if(!confirm((on?'أرشفة':'إلغاء أرشفة')+' يومية "'+(d.startsWith('d:')?dName(d):d)+'"؟'))return;if(GED)gCommit();
  const a=new Set(ARCH);if(on)a.add(d);else a.delete(d);await db('put',[...a],'cmp:archived');ARCH=a;let L=await days();if(!L.length&&AV=='r'){AV='a';L=await days()}await goDay(L.length?L[0][0]:'')}
-async function days(){let k=[],v=[],RG0=[];try{k=(await db('getAllKeys'))||[];v=(await db('getAll'))||[];RG0=(await db0('get','cmp:days'))||[]}catch(e){}if(!Array.isArray(RG0))RG0=[];
+async function days(quick){let k=[],v=[],RG0=[];try{k=(await db('getAllKeys'))||[];
+  // بعد كل حفظ: لا نقرأ كل اليوميات من قاعدة البيانات (ثقيل) — نستخدم عدّاد محفوظ لباقي الأيام
+  if(quick===true&&DCACHE&&k.every(x=>x==DAY||DCACHE[x])){v=k.map(x=>x==DAY?{w:RW,t:RT,k:RK,b:RB,g:RG,h:RH,q:RQ,u:Date.now()}:DCACHE[x])}
+  else{v=(await db('getAll'))||[];DCACHE={};k.forEach((x,i)=>{const r=v[i];if(r&&x!=DAY)DCACHE[x]={_c:cnt(r),u:r.u}})}
+  if(quick===true&&DCACHE)DCACHE[DAY]=undefined;RG0=(await db0('get','cmp:days'))||[]}catch(e){}if(!Array.isArray(RG0))RG0=[];
  const L=k.map((x,i)=>[x,v[i]]).filter(([x,r])=>isDay(x)&&r&&(cnt(r)>0||x==DAY||RG0.includes(x))).sort((a,b)=>{const ua=(a[1]&&a[1].u)||(/^\d/.test(a[0])?Date.parse(a[0]):0),ub=(b[1]&&b[1].u)||(/^\d/.test(b[0])?Date.parse(b[0]):0);return ub-ua});
  RG0.forEach(x=>{if(isDay(x)&&!L.some(y=>y[0]==x))L.push([x,{w:[],t:[],k:[],b:[],g:[],h:[],q:[]}])});
  if(DAY.startsWith('d:')&&!L.some(x=>x[0]==DAY))L.unshift([DAY,{w:[],t:[],k:[],b:[],g:[],h:[],q:[]}]);
@@ -949,10 +954,10 @@ function detect(M0,force){const rows=M0.map(r=>r.map(x=>x==null?'':cc(x)));let h
    if(j>=0){map[f]=j;used.push(j);if(['name','addr','phone','area'].includes(f)){const al=SYN[f].map(s=>H.findIndex((x,i)=>x==nh(s)&&i!=j&&!used.includes(i))).filter((x,i,a)=>x>=0&&a.indexOf(x)==i);if(al.length){map.alt[f]=al;used.push(...al)}}}}
   start=h+1}
  else{start=0;while(start<rows.length&&rows[start].every(c=>c===''))start++;if(rows[start]&&rows[start].every(c=>/^(col|column|عمود)\s*\d+$/i.test(String(c))||c===''))start++}
- const D=rows.slice(start).filter(r=>r.some(c=>c!==''));
+ const D=rows.slice(start).filter(r=>r.some(c=>c!==''));const di=[];for(let i=start;i<rows.length;i++)if(rows[i].some(c=>c!==''))di.push(i);
  if(h<0)map=infer(D,[]);else{const i=infer(D,used);(full?Object.keys(i):['name','addr','phone']).forEach(f=>{if(map[f]==null&&i[f]!=null)map[f]=i[f]})}
  if(map.phone2==null){let bj=-1,bs=0;const m=Math.min(60,D.length),tk=Object.entries(map).filter(([k,x])=>typeof x=='number'&&k!='note').map(([k,x])=>x).concat(used.filter(x=>x!==map.note),Object.values(map.alt||{}).flat());for(let j=0;j<(D[0]||[]).length;j++){if(tk.includes(j))continue;const v=D.slice(0,m).map(r=>r[j]).filter(x=>x!==''&&x!=null),k=v.filter(x=>phs(x).length).length;if(k&&k/v.length>=.15&&k/v.length>bs){bs=k/v.length;bj=j}}if(bj>=0)map.phone2=bj}
- return{h,map,D,hd:h>=0?rows[h]:[]}}
+ return{h,map,D,di,hd:h>=0?rows[h]:[]}}
 function build(D,map,snd,T,sc){T=T||RW;sc=sc==null?-1:sc;const g=(r,f)=>{for(const j of[map[f]].concat((map.alt||{})[f]||[])){if(j==null||j<0)continue;const v=r[j];if(v!==''&&v!=null)return v}return''};
  let n=0,dup=0;
  D.forEach(r=>{const P=phf(g(r,'phone')),P2=phf(g(r,'phone2')).concat(P.slice(1));const x={n:cl(g(r,'name')),a:cl(g(r,'addr')),z:'',p:cl(g(r,'prod')),ph:P[0]||'',ph2:P2.find(q=>q!=P[0])||'',m:(v=>isNaN(v)?'':Math.round(v/5)*5)(num(g(r,'amt'))),sn:(sc>=0&&cl(r[sc]==null?'':r[sc]))||snd,c:cl(g(r,'code')),q:(v=>isNaN(v)?'':v)(num(g(r,'qty'))),nn:cl(g(r,'note')),ar:cl(g(r,'area')),s:'n',nt:'لم يُستخرج',o:null,pk:-1};
@@ -973,8 +978,9 @@ const FC=new Proxy({},{get:()=>'#3b82f6'});const PO=['name','addr','prod','phone
 function pvh(p,live){const cur={};Object.keys(FN).concat(isSh(p)?['send']:[]).forEach(f=>{const s=live&&$('s0'+f),v=s?s.value:(p.d.map[f]!=null?String(p.d.map[f]):'');if(v!==''&&cur[+v]==null)cur[+v]=f});
  const alt={};Object.entries(p.d.map.alt||{}).forEach(([f,a])=>{if(FN[f])a.forEach(j=>{if(cur[j]==null)alt[j]=f})});
  const rows=p.M,n=Math.max(...rows.map(r=>r.length)),hid=p.hide||(p.hide=new Set()),ix=[...Array(n).keys()].filter(j=>!hid.has(j));
- let h=(hid.size?'<div class="pvh">مخفي: '+[...hid].sort((a,b)=>a-b).map(j=>'<button class="s" onclick="pvEye('+j+')" title="إظهار العمود">👁 '+XLSX.utils.encode_col(j)+'</button>').join('')+'<button class="s" onclick="pvEye(-1)">إظهار الكل</button></div>':'')+'<table class="pv"><tr><th></th>'+ix.map(j=>'<th><button class="eye" onclick="pvEye('+j+')" title="إخفاء العمود">👁</button></th>').join('')+'</tr><tr><th></th>'+ix.map(j=>'<th>'+XLSX.utils.encode_col(j)+'</th>').join('')+'</tr><tr><th></th>'+ix.map(j=>'<th class="bd" style="background:'+(cur[j]?FC[cur[j]]:alt[j]?FC[alt[j]]+'88':'transparent')+'">'+(cur[j]?(FN[cur[j]]||'الراسل'):alt[j]?'بديل: '+FN[alt[j]]:'')+'</th>').join('')+'</tr>';
- rows.forEach((r,i)=>{h+='<tr class="'+(i==p.d.h?'hr':i<p.d.h?'sk':'')+'"><th>'+(i+1)+'</th>'+ix.map(j=>{const c=String(cc(r[j]==null?'':r[j]));return'<td title="'+e(c)+'"'+(cur[j]?' style="background:'+FC[cur[j]]+'66"':'')+'>'+e(c.slice(0,40))+'</td>'}).join('')+'</tr>'});
+ let h=(hid.size?'<div class="pvh">مخفي: '+[...hid].sort((a,b)=>a-b).map(j=>'<button class="s" onclick="pvEye('+j+')" title="إظهار العمود">👁 '+XLSX.utils.encode_col(j)+'</button>').join('')+'<button class="s" onclick="pvEye(-1)">إظهار الكل</button></div>':'')+'<table class="pv"><tr><th></th><th></th>'+ix.map(j=>'<th><button class="eye" onclick="pvEye('+j+')" title="إخفاء العمود">👁</button></th>').join('')+'</tr><tr><th></th><th></th>'+ix.map(j=>'<th>'+XLSX.utils.encode_col(j)+'</th>').join('')+'</tr><tr><th></th><th title="تحديد / إلغاء تحديد كل الشحنات"><input type="checkbox" id="pvall" onchange="pvAll(this.checked)"></th>'+ix.map(j=>'<th class="bd" style="background:'+(cur[j]?FC[cur[j]]:alt[j]?FC[alt[j]]+'88':'transparent')+'">'+(cur[j]?(FN[cur[j]]||'الراسل'):alt[j]?'بديل: '+FN[alt[j]]:'')+'</th>').join('')+'</tr>';
+ const off=p.off||(p.off=new Set()),dset=new Set(p.d.di||[]);
+ rows.forEach((r,i)=>{const isD=dset.has(i);h+='<tr class="'+(i==p.d.h?'hr':i<p.d.h?'sk':'')+(isD&&off.has(i)?' pvoff':'')+'"><th>'+(i+1)+'</th><td class="pvck">'+(isD?'<input type="checkbox" class="pvsel"'+(off.has(i)?'':' checked')+' onchange="pvSel('+i+',this.checked,this)">':'')+'</td>'+ix.map(j=>{const c=String(cc(r[j]==null?'':r[j]));return'<td title="'+e(c)+'"'+(cur[j]?' style="background:'+FC[cur[j]]+'66"':'')+'>'+e(c.slice(0,40))+'</td>'}).join('')+'</tr>'});
  return h+'</table><div style="font-size:12px;opacity:.8;padding:3px">معروض '+rows.length+' من '+p.M.length+' صف (الملف كله)</div>'}
 const smp=(p,j)=>{if(j===''||j==null||+j<0)return'';const v=[];for(const r of p.d.D.slice(0,3)){const c=r[j];if(c!==''&&c!=null)v.push(cl(c).slice(0,30))}return v.join(' | ')};
 const isSh=p=>/الشيخ/.test(String((p&&p.f)||''));
@@ -983,21 +989,26 @@ function missF(){return Object.keys(FN).filter(f=>{const s=$('s0'+f);return s&&s
 function warnU(){const m=missF(),w=$('wn0');Object.keys(FN).forEach(f=>{const x=$('s0'+f);if(x)x.classList.toggle('nosel',x.value==='')});if(w)w.innerHTML=m.length?'<div style="background:rgba(239,68,68,.12);color:inherit;border:1px solid rgba(239,68,68,.55);border-radius:8px;padding:5px 12px;margin:6px 0">⚠ لسه ما حددتش عمود لـ: <b>'+m.map(f=>FN[f]).join('، ')+'</b></div>':''}
 function pvTop(){const w=$('pv0'),t=$('pvt');if(!w||!t)return;t.firstChild.style.width=w.scrollWidth+'px';t.style.display=w.scrollWidth>w.clientWidth+1?'':'none';
  if(!t._s){t._s=1;t.onscroll=()=>{if(w.scrollLeft!=t.scrollLeft)w.scrollLeft=t.scrollLeft};w.onscroll=()=>{if(t.scrollLeft!=w.scrollLeft)t.scrollLeft=w.scrollLeft}}}
+function pvCount(){const p=PF[0];if(!p)return;const n=(p.d.di||[]).length,k=(p.d.di||[]).filter(i=>!p.off.has(i)).length,c=$('pvn');if(c)c.textContent=k==n?n:k+' من '+n;const a=$('pvall');if(a){a.checked=n>0&&k==n;a.indeterminate=k>0&&k<n}}
+function pvSel(i,on,el){const p=PF[0];if(!p.off)p.off=new Set();if(on)p.off.delete(i);else p.off.add(i);const tr=el&&el.closest('tr');if(tr)tr.classList.toggle('pvoff',!on);pvCount()}
+function pvAll(on){const p=PF[0];if(!p.off)p.off=new Set();(p.d.di||[]).forEach(i=>on?p.off.delete(i):p.off.add(i));$('pv0').innerHTML=pvh(p,true);pvTop();pvCount()}
 function pvEye(j){const p=PF[0];if(!p.hide)p.hide=new Set();if(j<0)p.hide.clear();else if(p.hide.has(j))p.hide.delete(j);else p.hide.add(j);$('pv0').innerHTML=pvh(p,true);pvTop()}
-function smpU(f){const p=PF[0];warnU();$('x0'+f).textContent=smp(p,$('s0'+f).value);$('pv0').innerHTML=pvh(p,true);pvTop()}
+function smpU(f){const p=PF[0];warnU();$('x0'+f).textContent=smp(p,$('s0'+f).value);$('pv0').innerHTML=pvh(p,true);pvTop();pvCount()}
 function reHr(){const p=PF[0];p.snd=cl($('sd0').value)||p.snd;p.hv=$('hr0').value;p.d=detect(p.M,p.hv=='a'?undefined:+p.hv);if(p.hv=='a')p.d=detect(p.M);panel()}
 function panel(){const o=$('mp');if(!PF.length){o.innerHTML='';return}
- const p=PF[0];if(isSh(p)&&p.d.map.send==null)detSend(p);const n=Math.max(...p.d.D.slice(0,20).map(r=>r.length),(p.d.hd||[]).length),col=j=>XLSX.utils.encode_col(j)+': '+e(cl(p.d.hd[j]||'').slice(0,32)||'(بدون اسم)');
+ const p=PF[0];if(isSh(p)&&p.d.map.send==null)detSend(p);const n=Math.max(...p.d.D.slice(0,20).map(r=>r.length),(p.d.hd||[]).length),col=j=>XLSX.utils.encode_col(j)+': '+e(cl(p.d.hd[j]||'').slice(0,100)||'(بدون اسم)');
  const sel=f=>'<select id="s0'+f+'" style="font-weight:bold" onchange="smpU(\''+f+'\')"><option value="">— بدون —</option>'+[...Array(n).keys()].map(j=>'<option value="'+j+'"'+(p.d.map[f]===j?' selected':'')+'>'+col(j)+'</option>').join('')+'</select>';
  const hr=['<option value="a"'+(p.hv=='a'?' selected':'')+'>تلقائي</option>','<option value="-1"'+(p.hv=='-1'?' selected':'')+'>بدون رأس جدول</option>'].concat(Array.from({length:25},(_,i)=>i).map(i=>'<option value="'+i+'"'+(p.hv==String(i)?' selected':'')+'>الصف '+(i+1)+'</option>')).join('');
- setTimeout(()=>{warnU();pvTop();rszInit()},0);o.innerHTML='<div class="ov"><div class="dlg rsz" id="impdlg"><h3 class="mph"><span>تحديد الأعمدة: '+e(p.f)+'</span><button class="xb" onclick="closeImp()" title="إغلاق" aria-label="إغلاق">✕</button></h3><div class="mpbar"><button onclick="goImp()">استيراد</button><button class="s" onclick="closeImp()">إلغاء</button><span class="mpcard">📦 عدد الشحنات: <b>'+p.d.D.length+'</b></span><label class="swl" title="يحفظ الأعمدة اللي اخترتها ويستورد الملفات بنفس الشكل تلقائي المرة الجاية"><span class="sw"><input type="checkbox" id="aut"'+(p.auto?' checked':'')+'><i></i></span> ⚡ استيراد تلقائي المرة الجاية</label><span>الراسل: <input id="sd0" value="'+e(p.snd)+'"></span><span>رأس الجدول: <select id="hr0" onchange="reHr()">'+hr+'</select></span></div>'
+ setTimeout(()=>{warnU();pvTop();rszInit();pvCount()},0);o.innerHTML='<div class="ov"><div class="dlg rsz" id="impdlg"><h3 class="mph"><span>تحديد الأعمدة: '+e(p.f)+'</span><button class="xb" onclick="closeImp()" title="إغلاق" aria-label="إغلاق">✕</button></h3><div class="mpbar"><button onclick="goImp()">استيراد</button><button class="s" onclick="closeImp()">إلغاء</button><span class="mpcard">📦 عدد الشحنات: <b id="pvn">'+p.d.D.length+'</b></span><label class="swl" title="يحفظ الأعمدة اللي اخترتها ويستورد الملفات بنفس الشكل تلقائي المرة الجاية"><span class="sw"><input type="checkbox" id="aut"'+(p.auto?' checked':'')+'><i></i></span> ⚡ استيراد تلقائي المرة الجاية</label><span>الراسل: <input id="sd0" value="'+e(p.snd)+'"></span><span>رأس الجدول: <select id="hr0" onchange="reHr()">'+hr+'</select></span></div>'
  +'<div class="mpf">'+PO.map(f=>'<div class="fr"><label class="fl">'+FN[f]+'</label>'+sel(f)+' <small id="x0'+f+'">'+e(smp(p,p.d.map[f]))+'</small></div>').join('')+(isSh(p)?'<div class="fr"><label class="fl">الراسل (من عمود في الملف)</label>'+sel('send')+' <small id="x0send">'+e(smp(p,p.d.map.send))+'</small></div>':'')+'</div><div id="wn0"></div>'
  +'<div id="pvt" class="pvt"><div></div></div><div class="pvc"><div class="pvw" id="pv0">'+pvh(p)+'</div></div>'
  +'<div style="font-size:12px;opacity:.8">الأعمدة اللي تختارها بتتحفظ دايماً لنفس الشكل. زر ⚡ بيخلّي الملفات بنفس الشكل تتستورد من غير نافذة (ترجّعها من "نسيان إعدادات الأعمدة").'+(p.auto?' <b>الاستيراد التلقائي مفعّل لهذا الشكل حالياً.</b>':'')+'</div>'
  +'</div></div>'}
 const mergeMap=(sv,dm)=>{const o={};Object.keys(FN).concat('area').forEach(f=>{if(sv[f]===undefined){if(dm[f]!=null)o[f]=dm[f]}else if(sv[f]>=0)o[f]=sv[f]});
  if(dm.alt){o.alt={};Object.keys(dm.alt).forEach(f=>{if(o[f]===dm[f])o.alt[f]=dm.alt[f]})}return o};
-function goImp(au){au=!!($('aut')&&$('aut').checked);const p=PF[0],m={};const mf=missF();if(mf.length&&!confirm('⚠ ما حددتش عمود لـ:\n• '+mf.map(f=>FN[f]).join('\n• ')+'\n\nتكمل الاستيراد من غيرهم؟\n(اضغط إلغاء للرجوع وتحديدهم)'))return;Object.keys(FN).forEach(f=>{const s=$('s0'+f);m[f]=s&&s.value!==''?+s.value:-1});m.area=p.d.map.area!=null?p.d.map.area:-1;m.snds=Object.assign({},(p.sv&&p.sv.snds)||{}),m.snds[p.fsnd||p.snd]=au===true;m.auto=Object.values(m.snds).some(Boolean);m.hr=p.hv;p.snd=cl($('sd0').value)||p.snd;
+function goImp(au){au=!!($('aut')&&$('aut').checked);const p=PF[0],m={};
+ const di=p.d.di||[],offs=p.off||new Set(),keep=di.map(i=>!offs.has(i));if(di.length&&!keep.some(Boolean)){alert('لم تحدد أي شحنة للاستيراد.\nحدد شحنة واحدة على الأقل، أو اضغط «إلغاء» لتخطي الملف.');return}const mf=missF();if(mf.length&&!confirm('⚠ ما حددتش عمود لـ:\n• '+mf.map(f=>FN[f]).join('\n• ')+'\n\nتكمل الاستيراد من غيرهم؟\n(اضغط إلغاء للرجوع وتحديدهم)'))return;Object.keys(FN).forEach(f=>{const s=$('s0'+f);m[f]=s&&s.value!==''?+s.value:-1});m.area=p.d.map.area!=null?p.d.map.area:-1;m.snds=Object.assign({},(p.sv&&p.sv.snds)||{}),m.snds[p.fsnd||p.snd]=au===true;m.auto=Object.values(m.snds).some(Boolean);m.hr=p.hv;p.snd=cl($('sd0').value)||p.snd;
+ if(di.length&&keep.some(x=>!x)){p.d=Object.assign({},p.d,{D:p.d.D.filter((_,k)=>keep[k]!==false),di:di.filter((_,k)=>keep[k]!==false)})}
  if(p.d.h>=0){Object.keys(m).forEach(f=>{if(!(f in FN)||m[f]<0)return;const hh=nh(p.d.hd[m[f]]||'');if(hh)LH[hh]=f});saveLH()}
  db('put',m,'m2:'+p.sig).catch(()=>0);p.d.map=mergeMap(m,p.d.map);if(isSh(p)){const sv=$('s0send');if(sv&&sv.value!=='')p.d.map.send=+sv.value}PF.shift();panel();imp(p)}
 async function trashRestore(){const ks=((await db0('getAllKeys').catch(()=>[]))||[]).filter(k=>/^tr:/.test(k));if(!ks.length){alert('سلة المحذوفات فاضية');return}
@@ -1838,7 +1849,7 @@ async function verifyDay(){const c=await spCalc();if(c.ok!=c.tot||c.del||SY.dirt
 /* ---- unified confirm (uses the host app's dialog when embedded) ---- */
 async function askC(title,html,ok,no,danger){if(BR&&BR.ask){try{return await BR.ask({title,html,ok,no,danger})}catch(x){}}return confirm(title+'\n\n'+String(html).replace(/<[^>]+>/g,''))}
 async function closeImp(){const p=PF[0];if(!p)return;const n=p.d&&p.d.D?p.d.D.length:0;
- if(await askC('إغلاق نافذة الاستيراد؟','سيتم إلغاء استيراد الملف «'+e(p.f)+'» ('+n+' شحنة) ولن يُحفظ منه شيء.','موافق، أغلق','إلغاء، ابقَ هنا',true)){PF.shift();panel()}}
+ if(await askC('تخطي هذا الملف؟','سيتم تخطي الملف «'+e(p.f)+'» ('+n+' شحنة) <b>وعدم دمج أي بيانات منه</b>، ولن يُحفظ منه شيء.','نعم، تخطَّ الملف','لا، ابقَ هنا',true)){PF.shift();panel()}}
 function rszInit(){const d=$('impdlg');if(!d)return;try{const z=JSON.parse(localStorage.getItem('zdlg')||'null');if(z&&z.w>=420&&z.h>=260){d.style.width=Math.min(z.w,innerWidth*.96)+'px';d.style.height=Math.min(z.h,innerHeight*.94)+'px'}}catch(x){}
  if(window.ResizeObserver){let t0=0;new ResizeObserver(()=>{if(!t0){t0=1;return}clearTimeout(rszInit.t);rszInit.t=setTimeout(()=>{try{localStorage.setItem('zdlg',JSON.stringify({w:Math.round(d.offsetWidth),h:Math.round(d.offsetHeight)}))}catch(x){}},300)}).observe(d)}}
 /* ---- never lose unsaved work on reload / close ---- */
@@ -1867,7 +1878,9 @@ async function syncCycle(){if(!SES||!SBOK())return;if(SY.busy){SY.again=true;ret
   }while(SY.again);if(SY.unk){SY.unk=false;setSt('err','فيه بيانات من نسخة أحدث من التطبيق، اعمل Refresh قوي')}else setSt('ok')}
  catch(e){if(e.net)setSt('off');else if(e.auth)setSt('auth');else setSt('err',e.message)}
  finally{SY.busy=false}}
-const kick=(ms=800)=>{clearTimeout(SY.kt);SY.kt=setTimeout(syncCycle,ms)};
+addEventListener('keydown',()=>{SY.lk=Date.now()},true);
+/* المزامنة ثقيلة (مقارنة كل الصفوف): نؤجلها ما دام المستخدم يكتب، بحد أقصى 25 ثانية */
+const kick=(ms=800)=>{clearTimeout(SY.kt);SY.kt=setTimeout(()=>{if(Date.now()-(SY.lk||0)<2500&&Date.now()-(SY.t0||(SY.t0=Date.now()))<25000){kick(1500);return}SY.t0=0;syncCycle()},ms)};
 async function dayGone(d){SY.dd.add(d);saveDD();SY.dirty.delete(d);saveDirty();delete SY.snc[d];await db0('delete','sn:'+d).catch(()=>0);kick(300)}
 function startSync(){if(SY.started)return;SY.started=true;
  (lsGet('zsd',[])||[]).forEach(x=>SY.dirty.add(x));(lsGet('zsx',[])||[]).forEach(x=>SY.dd.add(x));SY.since=lsGet('zss','')||'';SY.sSince=lsGet('zsw','')||'';SY.sv=lsGet('zsv',{})||{};
