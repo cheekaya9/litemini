@@ -402,6 +402,13 @@ body.dark .adm-sheet{background:#0f172a;color:#e2e8f0}
 .adm-f input[type=text],.adm-f input[type=tel],.adm-f input[type=password],.adm-f select{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:9px;font-family:inherit;font-size:13px;background:#f8fafc;color:#0f172a;box-sizing:border-box}
 body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#334155;color:#f8fafc}
 .adm-chk{display:flex;align-items:center;gap:6px;font-size:12.5px;margin:6px 0}
+.adm-acts{display:flex;align-items:center;gap:6px}
+.adm-gps{display:flex;flex-direction:column;align-items:center}
+.adm-gsw{position:relative;display:inline-flex;align-items:center;width:58px;height:26px;border-radius:999px;border:0;padding:0 8px;cursor:pointer;font-family:inherit;font-size:.68rem;font-weight:800;color:#fff;transition:background .2s}
+.adm-gsw.on{background:#10b981;justify-content:flex-end}.adm-gsw.off{background:#94a3b8;justify-content:flex-start}
+.adm-gk{position:absolute;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:all .2s}
+.adm-gsw.on .adm-gk{right:3px}.adm-gsw.off .adm-gk{right:35px}
+.adm-gw{margin-top:3px;white-space:nowrap;font-size:.62rem;font-weight:800;color:#dc2626}
 </style>
 <div id="adminPanes">
   <div class="adm-pane" id="admPaneAccounts">
@@ -2276,6 +2283,7 @@ body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#
         var MANAGEABLE = ME_ROLE === 'supervisor' ? ['rep'] : ['manager', 'supervisor', 'user', 'rep', 'follower', 'sender'];
         function canManage(u) { return !!u && u.role !== 'admin' && u.id !== ME_ID && MANAGEABLE.indexOf(u.role) >= 0; }
         var CAN_DELETE = ['admin', 'manager', 'supervisor'].indexOf(ME_ROLE) >= 0;
+        var CAN_GPS = ME_ROLE === 'admin' || ME_ROLE === 'manager';   // زر GPS وحالة الجهاز للمدير فقط
         var loaded = { calls: false, map: false };
         var editId = null;
         function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -2323,22 +2331,47 @@ body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#
                 var order = { admin: 0, manager: 1, supervisor: 2, user: 3, rep: 4, follower: 5, sender: 6 };
                 var list = (r.data || []).slice().sort(function(a, b) { return (order[a.role] == null ? 9 : order[a.role]) - (order[b.role] == null ? 9 : order[b.role]); });
                 window._admUsers = list;
+                if (CAN_GPS) {
+                    try {
+                        var pr = await supabaseClient.from('user_presence').select('user_id,last_seen,gps_state');
+                        var pm = {}; (pr.data || []).forEach(function(x) { pm[x.user_id] = x; });
+                        list.forEach(function(u) { var x = pm[u.id]; u.last_seen = x ? x.last_seen : null; u.gps_state = x ? x.gps_state : null; });
+                    } catch (e) {}
+                }
                 if (!list.length) { box.innerHTML = '<div class="adm-sub">لا توجد حسابات بعد</div>'; return; }
                 box.innerHTML = list.map(function(u) {
                     var isAdm = !canManage(u);
                     return '<div class="adm-card"><div><div class="adm-nm">' + esc(u.username) +
                         '<span class="adm-role" style="background:' + (ROLE_COLORS[u.role] || '#64748b') + '">' + esc(ROLE_NAMES[u.role] || u.role) + '</span>' +
                         (u.approved ? '' : '<span class="adm-off">غير مفعّل</span>') + '</div><div class="adm-sub">' + esc(u.phone || '') + '</div></div>' +
-                        (isAdm ? '' : '<div><button type="button" class="adm-ib" title="تعديل" data-a="edit" data-id="' + esc(u.id) + '"><i class="fas fa-edit"></i></button>' +
+                        (isAdm ? '' : '<div class="adm-acts">' + gpsBlock(u) + '<button type="button" class="adm-ib" title="تعديل" data-a="edit" data-id="' + esc(u.id) + '"><i class="fas fa-edit"></i></button>' +
                         (CAN_DELETE ? '<button type="button" class="adm-ib del" title="حذف" data-a="del" data-id="' + esc(u.id) + '"><i class="fas fa-trash"></i></button>' : '') + '</div>') + '</div>';
                 }).join('');
             } catch (err) {
                 box.innerHTML = '<div class="adm-sub" style="color:#ef4444">تعذر تحميل الحسابات: ' + esc(err.message || err) + '</div>';
             }
         }
+        // زر تشغيل/إيقاف GPS لحساب المندوب + شارة «مغلق بالجهاز» (صلاحيته ON لكن GPS الجهاز مغلق، وآخر إشارة خلال 10 دقائق)
+        function gpsBlock(u) {
+            if (!CAN_GPS || u.role !== 'rep') return '';
+            var on = u.gps_enabled !== false;
+            var t = u.last_seen ? new Date(u.last_seen).getTime() : 0;
+            var warn = on && (u.gps_state === 'off' || u.gps_state === 'noperm') && t && Date.now() - t < 10 * 60000;
+            return '<div class="adm-gps"><button type="button" class="adm-gsw ' + (on ? 'on' : 'off') + '" role="switch" aria-checked="' + on + '" data-a="gps" data-on="' + (on ? '1' : '0') + '" data-id="' + esc(u.id) + '" title="' + (on ? 'إيقاف GPS لهذا المندوب' : 'تشغيل GPS لهذا المندوب') + '"><span class="adm-gk"></span>' + (on ? 'ON' : 'OFF') + '</button>' +
+                (warn ? '<div class="adm-gw">' + (u.gps_state === 'noperm' ? 'الإذن مسحوب' : 'GPS مغلق بالجهاز') + '</div>' : '') + '</div>';
+        }
+        async function setRepGps(id, enabled) {
+            try {
+                var r = await supabaseClient.rpc('set_rep_gps', { p_rep_ids: [id], p_enabled: enabled });
+                if (r.error) throw r.error;
+                loadAccounts();
+                Swal.fire({ icon: 'success', title: enabled ? 'تم تشغيل GPS للمندوب' : 'تم إيقاف GPS للمندوب', toast: true, position: 'top-end', showConfirmButton: false, timer: 1800 });
+            } catch (err) { Swal.fire({ icon: 'error', title: 'تعذّر تغيير إعداد GPS', text: String((err && err.message) || err).slice(0, 160) }); }
+        }
         document.getElementById('admAccList').addEventListener('click', function(e) {
             var b = e.target.closest('button[data-a]'); if (!b) return;
             var id = b.getAttribute('data-id');
+            if (b.getAttribute('data-a') === 'gps') { setRepGps(id, b.getAttribute('data-on') !== '1'); return; }
             if (b.getAttribute('data-a') === 'edit') {
                 var u = (window._admUsers || []).filter(function(x) { return x.id === id; })[0];
                 if (u) window.admShowAccount(u);
