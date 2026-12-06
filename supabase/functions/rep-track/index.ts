@@ -78,8 +78,10 @@ Deno.serve(async (req) => {
     if (devToken.length < 32) return json({ error: "unauthorized" }, 401);
     const { data: dev } = await admin.from("rep_devices").select("id, rep_id, revoked").eq("token_hash", await sha256(devToken)).maybeSingle();
     if (!dev || dev.revoked) return json({ error: "unauthorized" }, 401);
-    const { data: me } = await admin.from("profiles").select("id, username, role, approved").eq("id", dev.rep_id).maybeSingle();
+    const { data: me } = await admin.from("profiles").select("id, username, role, approved, gps_enabled").eq("id", dev.rep_id).maybeSingle();
     if (!me || me.role !== "rep" || !me.approved) return json({ error: "unauthorized" }, 403);
+    // GPS مُوقَف من المدير: لا نحفظ أي نقاط ونُعلم التطبيق
+    if (me.gps_enabled === false) return json({ ok: true, saved: 0, gps: false });
 
     const pts = Array.isArray(body.points) ? (body.points as Record<string, unknown>[]).slice(0, 100) : [];
     const now = Date.now();
@@ -103,7 +105,7 @@ Deno.serve(async (req) => {
       if (error) return json({ error: "failed" }, 500);
     }
     await admin.from("rep_devices").update({ last_seen: new Date().toISOString() }).eq("id", dev.id);
-    return json({ ok: true, saved: rows.length });
+    return json({ ok: true, saved: rows.length, gps: true });
   }
 
   if (action === "notifications") {
@@ -111,14 +113,14 @@ Deno.serve(async (req) => {
     if (devToken.length < 32) return json({ error: "unauthorized" }, 401);
     const { data: dev } = await admin.from("rep_devices").select("id, rep_id, revoked").eq("token_hash", await sha256(devToken)).maybeSingle();
     if (!dev || dev.revoked) return json({ error: "unauthorized" }, 401);
-    const { data: me } = await admin.from("profiles").select("id, username, role, approved").eq("id", dev.rep_id).maybeSingle();
+    const { data: me } = await admin.from("profiles").select("id, username, role, approved, gps_enabled").eq("id", dev.rep_id).maybeSingle();
     if (!me || me.role !== "rep" || !me.approved) return json({ error: "unauthorized" }, 403);
     await admin.from("rep_devices").update({ last_seen: new Date().toISOString() }).eq("id", dev.id);
     // آخر ظهور للمندوب (يظهر للمدير فقط) حتى لو كانت الشاشة مغلقة
     await admin.from("user_presence").upsert({ user_id: me.id, last_seen: new Date().toISOString() });
     if (body.init === true) {
       const { data: m } = await admin.from("rep_notifications").select("id").eq("rep_name", me.username).order("id", { ascending: false }).limit(1);
-      return json({ max: (m && m[0] && m[0].id) || 0 });
+      return json({ max: (m && m[0] && m[0].id) || 0, gps: me.gps_enabled !== false });
     }
     const after = Number(body.after);
     const { data: rows, error } = await admin.from("rep_notifications")
@@ -126,7 +128,7 @@ Deno.serve(async (req) => {
       .eq("rep_name", me.username).gt("id", isFinite(after) ? after : 0)
       .order("id", { ascending: true }).limit(200);
     if (error) return json({ error: "failed" }, 500);
-    return json({ rows: rows ?? [] });
+    return json({ rows: rows ?? [], gps: me.gps_enabled !== false });
   }
 
   if (action === "call_numbers" || action === "calls") {

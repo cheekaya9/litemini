@@ -58,6 +58,8 @@ public class TrackingService extends Service {
     private Handler main;
     private Thread uploader;
     private volatile boolean running = false;
+    private volatile boolean gpsOn = true;           // مدير النظام يستطيع إيقاف GPS لهذا المندوب
+    private boolean updatesOn = false;
     private Location last;
 
     private final LocationListener listener = new LocationListener() {
@@ -102,20 +104,45 @@ public class TrackingService extends Service {
         } catch (Throwable ignore) {}
         try {
             // first position right away (last known), then updates about every minute
-            Location best = null;
-            for (String p : new String[]{LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER}) {
-                try {
-                    if (lm.isProviderEnabled(p)) {
-                        Location l = lm.getLastKnownLocation(p);
-                        if (l != null && (best == null || l.getTime() > best.getTime())) best = l;
-                        lm.requestLocationUpdates(p, INTERVAL_MS, 0f, listener, Looper.getMainLooper());
-                    }
-                } catch (SecurityException se) { /* permission missing */ } catch (Throwable ignore) {}
-            }
+            Location best = startUpdates();
             if (best != null && System.currentTimeMillis() - best.getTime() < 5 * 60 * 1000L) onFix(best);
         } catch (Throwable ignore) {}
         startUploader();
         return START_STICKY;
+    }
+
+    /** يسجّل تحديثات الموقع ويرجع آخر موقع معروف */
+    private Location startUpdates() {
+        Location best = null;
+        if (updatesOn) return null;
+        updatesOn = true;
+        for (String p : new String[]{LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER}) {
+            try {
+                if (lm.isProviderEnabled(p)) {
+                    Location l = lm.getLastKnownLocation(p);
+                    if (l != null && (best == null || l.getTime() > best.getTime())) best = l;
+                    lm.requestLocationUpdates(p, INTERVAL_MS, 0f, listener, Looper.getMainLooper());
+                }
+            } catch (SecurityException se) { /* permission missing */ } catch (Throwable ignore) {}
+        }
+        return best;
+    }
+
+    private void stopUpdates() {
+        updatesOn = false;
+        try { lm.removeUpdates(listener); } catch (Throwable ignore) {}
+    }
+
+    /** يطبّق إعداد المدير: OFF = إيقاف التتبع ومسح الطابور، ON = إعادة التشغيل */
+    private void applyGps(final boolean on) {
+        if (on == gpsOn) return;
+        gpsOn = on;
+        if (!on) synchronized (this) { sp.edit().remove(K_QUEUE).apply(); }
+        main.post(new Runnable() { public void run() {
+            if (!running) return;
+            if (on) { Location b = startUpdates(); if (b != null && System.currentTimeMillis() - b.getTime() < 5 * 60 * 1000L) onFix(b); }
+            else stopUpdates();
+        } });
     }
 
     private Notification buildNotification() {
@@ -135,7 +162,7 @@ public class TrackingService extends Service {
     }
 
     private void onFix(Location l) {
-        if (l == null) return;
+        if (l == null || !gpsOn) return;
         // ignore very inaccurate fixes and fixes older than 5 min
         if (l.hasAccuracy() && l.getAccuracy() > 200f) return;
         if (System.currentTimeMillis() - l.getTime() > 5 * 60 * 1000L) return;
@@ -217,6 +244,7 @@ public class TrackingService extends Service {
             os.close();
             int code = c.getResponseCode();
             if (code == 200) {
+                try { java.io.InputStream is = c.getInputStream(); java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream(); byte[] buf = new byte[1024]; int n; while ((n = is.read(buf)) > 0) bo.write(buf, 0, n); JSONObject jr = new JSONObject(bo.toString("UTF-8")); if (jr.has("gps")) applyGps(jr.optBoolean("gps", true)); } catch (Throwable ignore) {}
                 synchronized (this) {
                     JSONArray q = loadQueue();
                     JSONArray rest = new JSONArray();
@@ -352,12 +380,14 @@ public class TrackingService extends Service {
             if (nid < 0) {
                 req.put("init", true);                      // first run: start from the latest id, don't flood the rep with old ones
                 JSONObject r = callTrack(req);
+                if (r != null && r.has("gps")) applyGps(r.optBoolean("gps", true));
                 if (r != null && r.has("max")) sp.edit().putLong(K_NID, r.getLong("max")).apply();
                 return;
             }
             req.put("after", nid);
             JSONObject r = callTrack(req);
             if (r == null) return;
+            if (r.has("gps")) applyGps(r.optBoolean("gps", true));
             JSONArray rows = r.optJSONArray("rows");
             if (rows == null || rows.length() == 0) return;
             long maxId = nid;

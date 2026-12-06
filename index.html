@@ -1140,6 +1140,12 @@
         /* Daily filter dropdown */
         .acc-online-count { display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:999px; font-size:.8rem; font-weight:700; background:rgba(16,185,129,.12); color:#047857; border:1px solid rgba(16,185,129,.3); }
         .acc-online-count::before { content:""; width:8px; height:8px; border-radius:50%; background:#10b981; }
+        .acc-gps-sw { position:relative; display:inline-flex; align-items:center; width:64px; height:28px; border-radius:999px; border:0; padding:0 8px; cursor:pointer; font-family:inherit; font-size:.72rem; font-weight:800; color:#fff; transition:background .2s; }
+        .acc-gps-sw.on { background:#10b981; justify-content:flex-start; }
+        .acc-gps-sw.off { background:#94a3b8; justify-content:flex-end; }
+        .acc-gps-knob { position:absolute; top:3px; width:22px; height:22px; border-radius:50%; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.3); transition:all .2s; }
+        .acc-gps-sw.on .acc-gps-knob { right:3px; } .acc-gps-sw.off .acc-gps-knob { right:39px; }
+        .acc-gps-sw:hover { filter:brightness(1.06); }
         .acc-presence { display:inline-flex; align-items:center; gap:6px; font-size:.78rem; font-weight:600; white-space:nowrap; color:#64748b; }
         .acc-presence::before { content:""; width:8px; height:8px; border-radius:50%; background:#94a3b8; flex-shrink:0; }
         .acc-presence.online { color:#047857; }
@@ -2210,6 +2216,7 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
                             <th>النوع</th>
                             <th>الحالة</th>
                             <th class="acc-presence-col" style="display:none">الاتصال</th>
+                            <th class="acc-presence-col" style="display:none">GPS</th>
                             <th>صلاحيات داتا انتري</th>
                             <th>الإجراءات</th>
                         </tr></thead>
@@ -7772,6 +7779,19 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
         var dd = Math.floor(h / 24);
         return { online: false, text: 'آخر ظهور: منذ ' + dd + ' يوم' };
     }
+    // GPS المناديب (للمدير فقط): زر تشغيل/إيقاف لكل مندوب
+    function gpsCell(u) {
+        if (u.role !== 'rep') return '<span class="text-muted">—</span>';
+        var on = u.gps_enabled !== false;
+        return '<button type="button" class="acc-gps-sw ' + (on ? 'on' : 'off') + '" role="switch" aria-checked="' + on + '" onclick="setRepGps(\'' + u.id + '\', ' + (!on) + ')" title="' + (on ? 'إيقاف GPS لهذا المندوب' : 'تشغيل GPS لهذا المندوب') + '"><span class="acc-gps-knob"></span><span class="acc-gps-txt">' + (on ? 'ON' : 'OFF') + '</span></button>';
+    }
+    async function setRepGps(id, enabled) {
+        try {
+            var r = await fetch(SUPABASE_BASE + '/rest/v1/rpc/set_rep_gps', { method: 'POST', headers: SUPABASE_HEADERS, body: JSON.stringify({ p_rep_ids: [id], p_enabled: enabled }) });
+            if (!r.ok) throw new Error(await r.text());
+            fetchAccounts();
+        } catch (e) { Swal.fire({ icon: 'error', title: 'تعذّر تغيير إعداد GPS', text: String(e && e.message || e).slice(0, 160) }); }
+    }
     async function fetchAccounts() {        var tbody = document.getElementById('accountsTableBody');
         tbody.innerHTML = '<tr><td colspan="7" class="accounts-empty">جاري التحميل...</td></tr>';
         try {
@@ -7815,7 +7835,7 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
             Array.prototype.forEach.call(document.querySelectorAll('.acc-presence-col'), function(th) { th.style.display = showPresence ? '' : 'none'; });
             sortedRoles.forEach(function(role) {
                 var list = groups[role];
-                html += '<tr class="acc-group-row"><td colspan="' + (showPresence ? 8 : 7) + '">' + (roleNames[role] || role) + ' (' + list.length + ')</td></tr>';
+                html += '<tr class="acc-group-row"><td colspan="' + (showPresence ? 9 : 7) + '">' + (roleNames[role] || role) + ' (' + list.length + ')</td></tr>';
                 list.forEach(function(u) {
                     idx++;
                     var approved = u.approved;
@@ -7833,6 +7853,7 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
                         '<td>' + (roleNames[u.role] || escapeHtml(u.role || '')) + '</td>' +
                         '<td>' + badge + '</td>' +
                         (showPresence ? (function() { var pi = presenceInfo(u); if (pi.online) onlineNow++; return '<td><span class="acc-presence' + (pi.online ? ' online' : '') + '">' + pi.text + '</span></td>'; })() : '') +
+                        (showPresence ? '<td>' + gpsCell(u) + '</td>' : '') +
                         '<td>' + permBadges(u) + '</td>' +
                         '<td style="white-space:nowrap">' +
                         (!manageable ? '<span class="badge bg-secondary" style="font-size:0.65rem">' + (isAdmin ? 'غير قابل للتعديل' : (currentUser && u.id === currentUser.id) ? 'حسابك' : 'للعرض فقط') + '</span>' : approveBtn + ' ' +
