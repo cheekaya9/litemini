@@ -2962,6 +2962,8 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
         return { json: json, readOnlySource: !classic, sheet: pick.sheet, headerRow: pick.headerRow + 1 };
     }
 
+    function _todayDmy() { var d = new Date(); return d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear(); }
+
     async function handleFile(file) {
         _pendingSyncFailures.clear();
         _updateUploadBtnFlash();
@@ -3026,6 +3028,7 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
                         }
                         r.phone = normalizePhone(r.phone);
                         r.altPhone = normalizePhone(r.altPhone);
+                        if (!String(r.date == null ? '' : r.date).trim()) r.date = _todayDmy(); // خلية التاريخ فارغة → تاريخ اليوم (مستقل عن اليومية)
                         r._search = (r.customerName + ' ' + r.address + ' ' + r.phone + ' ' + r.code + ' ' + r.sender).toLowerCase();
                         fullDataset[i] = r;
                         if (i % batchSize === 0 && i > 0) await sleep(0);
