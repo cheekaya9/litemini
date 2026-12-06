@@ -8,14 +8,14 @@
     if (window.AppProgress) return;
     var css = document.createElement('style');
     css.textContent =
-        '#appProgress{position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.45);direction:rtl;font-family:inherit}' +
+        '#appProgress{position:fixed;inset:0;z-index:2147482000;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.45);direction:rtl;font-family:inherit}' +
         '#appProgress .ap-card{background:#fff;color:#1e293b;border-radius:16px;width:min(92vw,400px);padding:24px 26px;text-align:center;box-shadow:0 20px 60px rgba(15,23,42,.35);border:1px solid rgba(148,163,184,.35)}' +
         '#appProgress .ap-title{font-size:1.15rem;font-weight:800;margin:0 0 14px}' +
         '#appProgress .ap-track{height:20px;border-radius:10px;background:#e5e7eb;overflow:hidden}' +
         '#appProgress .ap-fill{height:100%;width:0;border-radius:10px;background-color:#10b981;background-image:linear-gradient(45deg,rgba(255,255,255,.25) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.25) 50%,rgba(255,255,255,.25) 75%,transparent 75%,transparent);background-size:1.2rem 1.2rem;animation:ap-stripes 1s linear infinite;transition:width .25s ease}' +
         '@keyframes ap-stripes{from{background-position:1.2rem 0}to{background-position:0 0}}' +
         '#appProgress .ap-text{margin-top:14px;font-weight:700;font-size:.95rem;line-height:1.6}' +
-        '#appProgress .ap-count{margin-top:2px;font-size:.82rem;color:#64748b}' +
+        '#appProgress .ap-count{direction:ltr;unicode-bidi:isolate;margin-top:2px;font-size:.82rem;color:#64748b}' +
         '#appProgress .ap-cancel{margin-top:14px;border:1px solid #ef4444;background:transparent;color:#ef4444;border-radius:999px;padding:6px 24px;font-weight:700;font-size:.85rem;cursor:pointer;font-family:inherit;display:none}' +
         '#appProgress .ap-cancel:hover{background:#ef4444;color:#fff}' +
         '#appProgress .ap-cancel:disabled{opacity:.5;cursor:not-allowed}' +
@@ -47,7 +47,7 @@
         try {
             var dt = document.getElementById('darkTheme');
             if (dt) return !dt.disabled;
-            return (document.body && document.body.getAttribute('data-bs-theme') === 'dark') || document.documentElement.getAttribute('data-t') === 'dark';
+            return (document.body && document.body.getAttribute('data-bs-theme') === 'dark') || document.documentElement.getAttribute('data-t') === 'dark' || document.documentElement.getAttribute('data-theme') === 'dark';
         } catch (e) { return false; }
     }
     function clampPct(p) { p = Number(p); if (!isFinite(p)) p = 0; return Math.max(0, Math.min(100, Math.round(p))); }
