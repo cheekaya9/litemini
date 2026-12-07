@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html dir="rtl" lang="ar">
 <head>
+<style>html.booting{background:#0f172a}html.booting body{visibility:hidden}</style>
+<script>try{document.documentElement.classList.add('booting');setTimeout(function(){document.documentElement.classList.remove('booting')},8000)}catch(e){}</script>
 <script>try{if(localStorage.getItem('remember_login')==='true'&&localStorage.getItem('refresh_token')){document.documentElement.classList.add('auto-login');setTimeout(function(){document.documentElement.classList.remove('auto-login')},15000)}}catch(e){}</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
@@ -8162,6 +8164,7 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
 
     function checkLoginState() {
         document.getElementById('loginOverlay').classList.remove('hidden');
+        document.documentElement.classList.remove('booting'); // شاشة الدخول ظاهرة الآن: نُظهر الصفحة (كانت مخفية لتفادي ومضة صفحة التسكين)
         localStorage.removeItem('saved_password'); // old versions stored the password in clear text
         if (localStorage.getItem('remember_login') === 'true') {
             const phone = localStorage.getItem('saved_phone');
