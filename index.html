@@ -6,7 +6,7 @@
 <script>try{if(localStorage.getItem('remember_login')==='true'&&localStorage.getItem('refresh_token')){document.documentElement.classList.add('auto-login');setTimeout(function(){document.documentElement.classList.remove('auto-login')},15000)}}catch(e){}</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <title>liteelsayed | لوحة التسكين</title>
+    <title>liteelsayed | تسجيل الدخول</title>
     <link href="vendor/bootstrap.rtl.min.css" rel="stylesheet">
     <link href="vendor/fa-all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@200..1000&display=swap" rel="stylesheet">
@@ -7601,6 +7601,7 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
     async function applyLoginSuccess(user) {
         document.documentElement.classList.remove('auto-login');
         document.getElementById('loginOverlay').classList.add('hidden');
+        document.title = 'liteelsayed | لوحة التسكين';
         document.getElementById('loginBtn').disabled = false;
         document.getElementById('loginBtn').innerHTML = LOGIN_BTN_HTML;
         document.getElementById('fileNameRow').style.display = 'flex';
@@ -7683,6 +7684,7 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
                 localStorage.removeItem('saved_password');
                 if (!localStorage.getItem('remember_login')) localStorage.removeItem('saved_phone');
                 document.getElementById('loginOverlay').classList.remove('hidden');
+                document.title = 'liteelsayed | تسجيل الدخول';
                 document.getElementById('loginError').classList.remove('show');
                 document.getElementById('loggedInUserBadge').style.display = 'none';
                 document.getElementById('fileNameRow').style.display = 'none';
