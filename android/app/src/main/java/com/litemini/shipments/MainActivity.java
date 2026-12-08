@@ -106,7 +106,22 @@ public class MainActivity extends Activity {
 
         setupWebView();
 
-        refreshApp(false);
+        // إعادة إنشاء الشاشة بعد أن أغلقها النظام في الخلفية (مثل فتح واتساب ثم العودة): نستعيد الصفحة التي كان فيها المستخدم
+        // بدل التحميل من البداية (شاشة الدخول ثم التحميل). التحميل الكامل يبقى عند التشغيل الجديد فقط.
+        boolean restored = false;
+        if (savedInstanceState != null) {
+            try {
+                android.webkit.WebBackForwardList list = web.restoreState(savedInstanceState);
+                restored = list != null && list.getSize() > 0;
+            } catch (Throwable ignore) { restored = false; }
+        }
+        if (!restored) refreshApp(false);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        try { if (web != null) web.saveState(outState); } catch (Throwable ignore) {}
     }
 
     // ---------- حجب البيانات حتى يشغّل المندوب GPS ----------
