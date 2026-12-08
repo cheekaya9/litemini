@@ -111,6 +111,62 @@
         } catch (e) { return false; }
     }
 
+    // ---------- تنظيف العنوان + بحث تلقائي عن الإحداثيات (اقتراح فقط يؤكده المستخدم) ----------
+    var AR = '[\\u0621-\\u064A]';
+    function cleanAddress(raw) {
+        var t = toEn(raw).replace(/\s+/g, ' ').trim();
+        if (!t || /^(-|غير محدد|لا يوجد)$/.test(t)) return '';
+        t = t.replace(/(\+?20|0)?1[0125]\d{8}/g, ' ').replace(/\d{9,12}/g, ' ');
+        t = t.replace(/(^|\s)(برجاء|يرجى|الرجاء|اتصل|الاتصال|ممنوع|سعر|المبلغ|ملاحظات)[\s\S]*$/, ' ');
+        t = t.replace(/(^|\s)(الدور|دور|طابق)\s*(الاول|الأول|الثاني|الثالث|الرابع|الخامس|السادس|السابع|ارضي|الارضي|\d+)/g, ' ');
+        t = t.replace(/(^|\s)(شقه|شقة|محل|مكتب|بوابه|بوابة|مدخل|قطعه|قطعة|مجاوره|مجاورة|بلوك|عماره|عمارة|عقار|منزل|بيت|فيله|فيلا|برج)\s*(رقم\s*)?\d+[ء-ي]?(?=\s|$)/g, ' ');
+        t = t.replace(/(^|\s)ش[.\/]\s*/g, '$1شارع ').replace(/(^|\s)م\.\s*(?=التحرير|رمسيس|الجيزه|الجيزة|الاوبرا|الاسماعيليه|الإسماعيلية|العباسيه|العباسية|الحجاز|الساعه|الساعة)/g, '$1ميدان ');
+        t = t.replace(/[-_\/\\*|()\[\]"'،,;:]+/g, ' ').replace(/\s+/g, ' ').trim();
+        return t;
+    }
+    function splitAddress(clean) {
+        var m = clean.match(/(^|\s)(امام|أمام|خلف|وراء|بجوار|بجانب|بالقرب من|مقابل|قصاد|متفرع من|تقاطع|ناصيه|ناصية)(\s|$)/);
+        if (!m) return { core: clean, landmark: '' };
+        var i = m.index + m[1].length, before = clean.slice(0, i).trim(), after = clean.slice(i + m[2].length).trim();
+        return { core: before || after, landmark: before ? after : '' };
+    }
+    function candidates(raw, zone) {
+        var c = cleanAddress(raw); if (!c) return [];
+        var sp = splitAddress(c), z = (zone || '').trim(), out = [];
+        function add(q, lvl) { q = q.replace(/\s+/g, ' ').trim(); if (q && !out.some(function (o) { return o.q === q; })) out.push({ q: q, lvl: lvl }); }
+        function withZone(x) { return z && x.indexOf(z) < 0 ? x + ' ' + z : x; }
+        add(withZone(sp.core) + ' مصر', 'exact');
+        add(c + ' مصر', 'exact');
+        if (sp.landmark) add(withZone(sp.landmark) + ' مصر', 'near');
+        if (z) add(z + ' مصر', 'zone');
+        return out;
+    }
+    async function jget(url) {
+        var ctl = new AbortController(), tm = setTimeout(function () { ctl.abort(); }, 6000);
+        try { var r = await fetch(url, { signal: ctl.signal, headers: { 'Accept': 'application/json' } }); return r.ok ? await r.json() : null; }
+        catch (e) { return null; } finally { clearTimeout(tm); }
+    }
+    async function geocodeOne(q, zone) {
+        var d = await jget('https://photon.komoot.io/api/?limit=4&lat=30.0444&lon=31.2357&q=' + encodeURIComponent(q));
+        if (d && d.features) {
+            var eg = d.features.filter(function (f) { return f.properties && f.properties.countrycode === 'EG' && f.geometry && f.geometry.coordinates; });
+            var pick = (zone && eg.filter(function (f) { return JSON.stringify(f.properties).indexOf(zone) >= 0; })[0]) || eg[0];
+            if (pick && validLL(pick.geometry.coordinates[1], pick.geometry.coordinates[0])) return { lat: pick.geometry.coordinates[1], lng: pick.geometry.coordinates[0] };
+        }
+        var n = await jget('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=eg&accept-language=ar&q=' + encodeURIComponent(q));
+        if (n && n[0] && validLL(parseFloat(n[0].lat), parseFloat(n[0].lon))) return { lat: parseFloat(n[0].lat), lng: parseFloat(n[0].lon) };
+        return null;
+    }
+    // يرجع { lat, lng, lvl } أو null
+    async function geocodeAddress(raw, zone) {
+        var cs = candidates(raw, zone);
+        for (var i = 0; i < cs.length; i++) {
+            var r = await geocodeOne(cs[i].q, zone);
+            if (r) return { lat: r.lat, lng: r.lng, lvl: cs[i].lvl };
+        }
+        return null;
+    }
+
     var leafletP = null;
     function loadLeaflet() {
         if (window.L && window.L.map) return Promise.resolve();
@@ -124,7 +180,7 @@
         return leafletP;
     }
 
-    function pickPoint(text, key, start) {
+    function pickPoint(text, key, start, auto) {
         busy = true;
         loadLeaflet().then(function () {
             var map, marker;
@@ -134,7 +190,7 @@
                     '<button type="button" id="adrMe" style="display:flex;align-items:center;gap:10px;width:100%;text-align:right;border:1.5px solid #e2e8f0;border-radius:14px;padding:8px 12px;margin-top:8px;background:transparent;color:inherit;cursor:pointer;font-family:inherit">' +
                     '<span style="width:34px;height:34px;border-radius:10px;background:#e2e8f0;display:flex;align-items:center;justify-content:center">🎯</span>' +
                     '<span style="display:flex;flex-direction:column"><span style="font-weight:700;font-size:14px">استخدم موقعي الحالي</span><span style="font-size:11px;opacity:.65">إذا كنت عند العميل</span></span></button>' +
-                    '<div style="font-size:12px;opacity:.7;margin-top:6px">اضغط على الخريطة أو اسحب الدبوس لمكان العميل</div></div>',
+                    '<div id="adrHint" style="font-size:12px;opacity:.8;margin-top:6px;font-weight:600">اضغط على الخريطة أو اسحب الدبوس لمكان العميل</div></div>',
                 showCancelButton: true, confirmButtonText: 'حفظ وفتح المسار', cancelButtonText: 'رجوع',
                 width: 380, focusConfirm: false,
                 didOpen: function (pop) {
@@ -144,6 +200,16 @@
                     marker = L.marker(c, { draggable: true }).addTo(map);
                     map.on('click', function (e) { marker.setLatLng(e.latlng); });
                     setTimeout(function () { map.invalidateSize(); }, 200);
+                    if (auto) {
+                        var hint = pop.querySelector('#adrHint'); hint.textContent = '⏳ جاري البحث عن موقع مقترح...';
+                        geocodeAddress(auto.raw, auto.zone).then(function (g) {
+                            if (!document.body.contains(hint)) return;
+                            if (!g) { hint.textContent = 'لم أجد موقعاً مقترحاً — حدّده يدوياً على الخريطة'; return; }
+                            var ll = [g.lat, g.lng]; marker.setLatLng(ll); map.setView(ll, g.lvl === 'exact' ? 17 : g.lvl === 'near' ? 16 : 14);
+                            hint.style.color = g.lvl === 'exact' ? '#16a34a' : '#b45309';
+                            hint.textContent = g.lvl === 'exact' ? '✔ موقع مقترح — تأكد منه وحرّك الدبوس إن لزم' : g.lvl === 'near' ? '⚠ موقع المعلم القريب فقط — حرّك الدبوس لمكان العميل' : '⚠ منطقة تقريبية فقط — حرّك الدبوس لمكان العميل';
+                        });
+                    }
                     pop.querySelector('#adrMe').onclick = function () {
                         if (!navigator.geolocation) { toast('warning', 'تحديد الموقع غير متاح'); return; }
                         navigator.geolocation.getCurrentPosition(function (pos) {
@@ -170,6 +236,7 @@
         if (busy) return;
         busy = true;
 
+        var zoneTxt = (el && el.getAttribute && el.getAttribute('data-zone')) || '';
         var addrText = p.kind === 'text' ? p.text : '', key = '', saved = false, needsPin = false;
         if (p.kind === 'text') {
             key = normKey(p.text);
@@ -214,7 +281,7 @@
                 on('adrW', function () { openUrl(wazeUrl(p)); });
                 on('adrLink', function () { openUrl(p.url); });
                 on('adrC', function () { copyText(copyVal); });
-                on('adrP', function () { reopened = true; setTimeout(function () { pickPoint(addrText, key, null); }, 50); });
+                on('adrP', function () { reopened = true; setTimeout(function () { pickPoint(addrText, key, null, { raw: addrText, zone: zoneTxt }); }, 50); });
                 on('adrE', function () { reopened = true; setTimeout(function () { pickPoint(addrText, key, { lat: p.lat, lng: p.lng }); }, 50); });
             },
             didDestroy: function () { if (!reopened) busy = false; }
@@ -225,5 +292,7 @@
     window.__parseAddress = parseAddress;
     window.__googleUrl = googleUrl;
     window.__normKey = normKey;
+    window.__cleanAddress = cleanAddress;
+    window.__candidates = candidates;
     window.__wazeUrl = wazeUrl;
 })();
