@@ -87,7 +87,25 @@
             border-bottom: 1px solid rgba(0,0,0,0.05);
         }
 
-        .dark body { background-color: #0f172a; color: #f8fafc; }
+        body.dark { background-color: #0f172a; color: #f8fafc; }
+        /* الوضع الداكن للخريطة: البلاطات والنوافذ والأزرار */
+        .dark .leaflet-container { background: #0b1220; }
+        .dark .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.8); }
+        .dark .leaflet-popup-content-wrapper, .dark .leaflet-popup-tip { background: #1e293b; color: #e2e8f0; box-shadow: 0 10px 30px rgba(0,0,0,.55); }
+        .dark .leaflet-popup-close-button { color: #94a3b8; }
+        .dark .leaflet-popup-content .text-slate-800 { color: #f1f5f9; }
+        .dark .leaflet-popup-content .text-slate-600 { color: #cbd5e1; }
+        .dark .leaflet-popup-content .text-slate-500 { color: #94a3b8; }
+        .dark .leaflet-popup-content .bg-slate-50 { background: #0f172a; border-color: #334155; }
+        .dark .leaflet-popup-content .bg-slate-100 { background: #334155; color: #cbd5e1; }
+        .dark .leaflet-popup-content .border-slate-100 { border-color: #334155; }
+        .dark .leaflet-bar a { background: #1e293b; color: #e2e8f0; border-bottom-color: #334155; }
+        .dark .leaflet-bar a:hover { background: #334155; }
+        .dark .leaflet-bar { border-color: #475569; box-shadow: 0 2px 8px rgba(0,0,0,.5); }
+        .dark .leaflet-control-attribution { background: rgba(15,23,42,.82); color: #94a3b8; }
+        .dark .leaflet-control-attribution a { color: #818cf8; }
+        .dark #map { border-color: #334155; }
+        .dark .leaflet-overlay-pane path[stroke="#4f46e5"] { stroke: #818cf8; }
         .dark .nav-header { background: rgba(15, 23, 42, 0.9); border-bottom: 1px solid rgba(255,255,255,0.05); }
     </style>
 </head>
