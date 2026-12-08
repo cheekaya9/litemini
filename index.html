@@ -10,7 +10,7 @@
     <link href="vendor/bootstrap.rtl.min.css" rel="stylesheet">
     <link href="vendor/fa-all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@200..1000&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="assets/css/login.css?v=3">
+    <link rel="stylesheet" href="assets/css/login.css?v=4">
     <script src="desktop.js"></script>
     <script src="vendor/xlsx.full.min.js"></script>
     <script src="vendor/jszip.min.js"></script>
@@ -6928,6 +6928,14 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
         if (window.loginSyncDark) loginSyncDark();
         var loginBtn = document.getElementById('loginThemeToggleBtn');
         if (loginBtn) loginBtn.innerHTML = savedTheme === 'dark' ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
+    } else {
+        // لا يوجد وضع محفوظ: نتبع وضع الهاتف (وسم disabled على <style> تتجاهله المتصفحات فكان الوضع الداكن يعمل دائمًا)
+        var _sysDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.body.setAttribute('data-bs-theme', _sysDark ? 'dark' : 'light');
+        document.getElementById('darkTheme').disabled = !_sysDark;
+        if (window.loginSyncDark) loginSyncDark();
+        var _lb = document.getElementById('loginThemeToggleBtn');
+        if (_lb) _lb.innerHTML = _sysDark ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
     }
     const empName = localStorage.getItem('employee_name');
     if (empName) {
@@ -7468,13 +7476,14 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
         } catch (e) { return false; }
     }
 
-    async function finishLogin(authData) {
+    async function finishLogin(authData, welcome) {
         applySessionData(authData);
         const profile = await fetchMyProfile(authData.user.id);
         if (!profile) { signOutSession(); throw new Error('الحساب غير موجود. الرجاء التواصل مع الإدارة'); }
         if (!profile.approved) { signOutSession(); throw new Error('الحساب غير مفعل. الرجاء التواصل مع الإدارة'); }
         currentUser = profile;
         localStorage.setItem('current_user', JSON.stringify(profile));
+        if (welcome) { try { await Swal.fire({ icon: 'success', title: 'تم تسجيل الدخول بنجاح', text: 'مرحباً بك، ' + (profile.username || ''), timer: 1500, showConfirmButton: false }); } catch (e) {} }
         if (appRedirect(profile, authData)) return new Promise(function() {}); // انتقال لصفحة الدور: لا يكمل تحميل التطبيق
         return profile;
     }
@@ -7542,7 +7551,7 @@ body.bulk-resizing,body.bulk-resizing *{cursor:var(--bulk-rs-cursor, ew-resize)!
                 if (e.status === 429) throw new Error('محاولات كثيرة. انتظر دقيقة ثم حاول مرة أخرى');
                 throw new Error('فشل الاتصال بقاعدة البيانات');
             }
-            const user = await finishLogin(authData);
+            const user = await finishLogin(authData, true);
             applyLoginSuccess(user);
         } catch (err) {
             errorEl.textContent = err.message || 'حدث خطأ أثناء تسجيل الدخول';
