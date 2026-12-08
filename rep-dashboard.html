@@ -375,7 +375,11 @@
 #adminPanes{display:none}
 .adm-pane{display:none;padding:12px 12px 84px;max-width:48rem;margin:0 auto}
 .adm-pane.show{display:block}
-.adm-frame{width:100%;border:0;display:block;height:calc(100vh - 96px);min-height:480px;border-radius:14px;background:transparent}
+.adm-top{display:flex;align-items:center;justify-content:space-between;max-width:48rem;margin:0 auto;padding:12px 12px 0}
+.adm-top h1{font-size:1.25rem;font-weight:800;margin:0;line-height:1.2}
+.adm-top small{display:block;font-size:.8rem;font-weight:500;color:#94a3b8}
+.adm-top .bs{display:flex;gap:8px;align-items:center}
+.adm-frame{width:100%;border:0;display:block;height:calc(100vh - 164px);min-height:480px;border-radius:14px;background:transparent}
 #adminTabBar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:60;background:#fff;border-top:1px solid #e2e8f0;padding:6px 6px calc(8px + env(safe-area-inset-bottom));gap:4px}
 body.dark #adminTabBar{background:#0f172a;border-top-color:#1e293b}
 .adm-tab{flex:1;border:0;background:transparent;color:#64748b;font-family:inherit;font-size:11px;font-weight:700;padding:6px 2px;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;white-space:nowrap}
@@ -417,6 +421,18 @@ body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#
 .adm-gw{margin-top:3px;white-space:nowrap;font-size:.62rem;font-weight:800;color:#dc2626}
 </style>
 <div id="adminPanes">
+  <div class="adm-top"><div><h1 id="admTopTitle">الحسابات</h1><small>وضع المدير</small></div>
+    <div class="bs">
+      <button type="button" class="icon-btn notif-btn" id="admBellBtn" onclick="toggleNotifications()" title="الإشعارات"><i class="fas fa-bell"></i><span class="notif-badge" id="notifBadge2" style="display:none">0</span></button>
+      <button type="button" class="icon-btn" onclick="toggleTheme()" title="الوضع الليلي"><i id="themeIcon2" class="fas fa-moon"></i></button>
+      <button type="button" class="icon-btn" onclick="admRefresh()" title="تحديث"><i class="fas fa-rotate" id="admRefIcon"></i></button>
+      <div style="position:relative"><button type="button" class="icon-btn" onclick="admToggleMenu(event)" title="القائمة"><i class="fas fa-bars"></i></button>
+        <div class="menu-panel" id="admMenuPanel">
+          <div class="menu-item" onclick="admToggleMenu();showEditAccount()"><i class="fas fa-user-edit"></i> تعديل الحساب</div>
+          <div class="menu-divider"></div>
+          <div class="menu-item logout-item" onclick="admToggleMenu();logout()"><i class="fas fa-sign-out-alt"></i> تسجيل الخروج</div>
+        </div></div>
+    </div></div>
   <div class="adm-pane" id="admPaneAccounts">
     <h2 class="adm-title">إدارة الحسابات</h2>
     <button type="button" class="adm-add" onclick="admShowAccount(null)"><i class="fas fa-plus"></i> إضافة حساب</button>
@@ -701,7 +717,7 @@ body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#
         var _np = document.getElementById('notifPanel');
         if (notifOpen) {
             try { // تثبيت اللوحة تحت زر الجرس وداخل حدود الشاشة دائمًا
-                var _b = document.querySelector('.notif-btn').getBoundingClientRect(), _w = Math.min(300, window.innerWidth - 24);
+                var _b = (Array.prototype.filter.call(document.querySelectorAll('.notif-btn'), function(x){return x.offsetParent;})[0] || document.querySelector('.notif-btn')).getBoundingClientRect(), _w = Math.min(300, window.innerWidth - 24);
                 _np.style.top = Math.round(_b.bottom + 6) + 'px';
                 _np.style.left = Math.round(Math.max(12, Math.min(_b.left, window.innerWidth - _w - 12))) + 'px';
             } catch (e) {}
@@ -2316,12 +2332,39 @@ body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#
         }
         new MutationObserver(pushTheme).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
+        // أزرار الشريط العلوي المشتركة: اللوحة والإشعارات تُنقل خارج #app كي تظهر في كل التبويبات
+        document.body.appendChild(document.getElementById('notifPanel'));
+        var _b1 = document.getElementById('notifBadge'), _b2 = document.getElementById('notifBadge2');
+        function syncBadge() { _b2.textContent = _b1.textContent; _b2.style.display = _b1.style.display; }
+        new MutationObserver(syncBadge).observe(_b1, { attributes: true, childList: true, characterData: true, subtree: true });
+        syncBadge();
+        function syncThemeIcon() { document.getElementById('themeIcon2').className = document.body.classList.contains('dark') ? 'fas fa-sun' : 'fas fa-moon'; }
+        new MutationObserver(syncThemeIcon).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+        syncThemeIcon();
+        var curTab = 'ship', TITLES = { acc: 'الحسابات', calls: 'المكالمات', map: 'الخريطة' };
+        var admMenuOpen = false;
+        window.admToggleMenu = function(ev) {
+            if (ev) ev.stopPropagation();
+            admMenuOpen = !admMenuOpen;
+            document.getElementById('admMenuPanel').classList.toggle('show', admMenuOpen);
+        };
+        document.addEventListener('click', function(e) {
+            if (admMenuOpen && !e.target.closest('#admMenuPanel')) { admMenuOpen = false; document.getElementById('admMenuPanel').classList.remove('show'); }
+        });
+        window.admRefresh = function() {
+            if (curTab === 'acc') loadAccounts();
+            else if (curTab === 'calls' || curTab === 'map') {
+                var f = document.getElementById(curTab === 'calls' ? 'admFrameCalls' : 'admFrameMap');
+                try { f.contentWindow.location.reload(); } catch (e) { f.src = f.src; }
+            }
+        };
         document.getElementById('adminTabBar').style.display = 'flex';
         document.body.style.paddingBottom = '72px';
         var tabs = document.querySelectorAll('#adminTabBar .adm-tab');
         tabs.forEach(function(b) { b.addEventListener('click', function() { show(b.getAttribute('data-t')); }); });
 
         function show(t) {
+            curTab = t; if (TITLES[t]) document.getElementById('admTopTitle').textContent = TITLES[t];
             tabs.forEach(function(b) { b.classList.toggle('on', b.getAttribute('data-t') === t); });
             document.getElementById('app').style.display = t === 'ship' ? '' : 'none';
             document.getElementById('adminPanes').style.display = t === 'ship' ? 'none' : 'block';
