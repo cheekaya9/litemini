@@ -315,7 +315,14 @@ public class MainActivity extends Activity {
             Uri base = Uri.parse(appUrl);
             if ((scheme.equals("http") || scheme.equals("https")) && base.getHost() != null
                     && base.getHost().equalsIgnoreCase(u.getHost())) return false;
-            startActivity(new Intent(Intent.ACTION_VIEW, u));
+            String host = u.getHost() == null ? "" : u.getHost().toLowerCase();
+            Intent view = new Intent(Intent.ACTION_VIEW, u);
+            if (host.equals("api.whatsapp.com") || host.equals("wa.me") || host.endsWith(".whatsapp.com") || host.equals("whatsapp.com")) {
+                // نافذة اختيار أندرويد: واتساب / واتساب بيزنس / النسخ المزدوجة
+                startActivity(Intent.createChooser(view, "افتح بواسطة"));
+            } else {
+                startActivity(view);
+            }
         } catch (Exception ignored) { }
         return true;
     }
