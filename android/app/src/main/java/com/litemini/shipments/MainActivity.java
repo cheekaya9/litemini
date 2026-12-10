@@ -311,6 +311,18 @@ public class MainActivity extends Activity {
     private boolean handleUrl(Uri u) {
         String scheme = u.getScheme() == null ? "" : u.getScheme().toLowerCase();
         if (scheme.equals("blob") || scheme.equals("about") || scheme.equals("data")) return false;
+        if (scheme.equals("intent")) {
+            try {
+                Intent it = Intent.parseUri(u.toString(), Intent.URI_INTENT_SCHEME);
+                it.addCategory(Intent.CATEGORY_BROWSABLE);
+                it.setComponent(null);
+                it.setSelector(null);
+                startActivity(it);
+            } catch (ActivityNotFoundException e) {
+                Toast.makeText(this, "التطبيق غير مثبت على الجهاز", Toast.LENGTH_SHORT).show();
+            } catch (Exception ignored) { }
+            return true;
+        }
         try {
             Uri base = Uri.parse(appUrl);
             if ((scheme.equals("http") || scheme.equals("https")) && base.getHost() != null
