@@ -25,6 +25,12 @@
         .dark .stat-card { background: #0f172a; border-color: rgba(148,163,184,0.08); box-shadow: 0 2px 12px rgba(0,0,0,0.15); }
         .stat-card .num { font-size: 1.2rem; font-weight: 800; line-height: 1.2; }
         .stat-card .label { font-size: 0.7rem; font-weight: 600; color: #64748b; letter-spacing: 0.02em; }
+        /* وضع المدير: بطاقات أصغر */
+        body.adm-mode .stat-card { padding: 4px 3px; border-radius: 10px; }
+        body.adm-mode .stat-card .num { font-size: .85rem; }
+        body.adm-mode .stat-card .label { font-size: .6rem; }
+        body.adm-mode #statsRow, body.adm-mode #quickStatusRow, body.adm-mode #doneStatusRow { gap: 5px; margin-bottom: 6px; }
+        body.adm-mode .adm-card { padding: 6px 9px; margin-bottom: 5px; border-radius: 10px; }
         .dark .stat-card .label { color: #94a3b8; }
         .dark [id$="Breakdown"] { color: rgba(148,163,184,0.5) !important; }
         .quick-status-card.active { border-color: #22c55e; background: rgba(34, 197, 94,.08); box-shadow: 0 0 0 1px rgba(34, 197, 94,.3); }
@@ -736,6 +742,7 @@ body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#
     }
     const repDisplayName = adminViewMode ? adminViewRepName : (currentUser.full_name || currentUser.username || '');
     if (adminViewMode) {
+        document.body.classList.add('adm-mode');
         const _adminDailyHere = document.getElementById('filterDaily').value;
         document.getElementById('repName').textContent = _adminDailyHere ? ('عرض يومية: ' + _adminDailyHere) : 'اختر يومية';
         const _repRoleEl = document.getElementById('repRole');
