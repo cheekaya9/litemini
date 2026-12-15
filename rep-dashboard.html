@@ -30,6 +30,16 @@
         body.adm-mode .stat-card .num { font-size: .85rem; }
         body.adm-mode .stat-card .label { font-size: .6rem; }
         body.adm-mode #statsRow, body.adm-mode #quickStatusRow, body.adm-mode #doneStatusRow { gap: 5px; margin-bottom: 6px; }
+        body.adm-mode #progressCard { padding: 5px 10px !important; margin-bottom: 4px !important; border-radius: 12px; }
+        body.adm-mode #progressCard .mb-1 { margin-bottom: 2px !important; }
+        body.adm-mode #progressCard .mt-1\.5 { margin-top: 2px !important; }
+        body.adm-mode #progressCard .text-sm { font-size: .72rem !important; }
+        body.adm-mode #progressCard .text-xs { font-size: .62rem !important; }
+        body.adm-mode #progressCard .progress-bar-custom { height: 5px !important; }
+        body.adm-mode #searchInput { padding: 6px 10px !important; font-size: .82rem !important; border-radius: 10px !important; }
+        body.adm-mode .shipment-eye-btn { width: 34px !important; height: 34px !important; }
+        body.adm-mode .filter-row { gap: 5px !important; }
+        body.adm-mode .filter-chip { padding: 5px 4px; font-size: .68rem; border-radius: 10px; }
         body.adm-mode .adm-card { padding: 6px 9px; margin-bottom: 5px; border-radius: 10px; }
         .dark .stat-card .label { color: #94a3b8; }
         .dark [id$="Breakdown"] { color: rgba(148,163,184,0.5) !important; }
@@ -338,7 +348,7 @@
     </div>
 
     <!-- Progress Bar -->
-    <div class="glass p-3 mb-3">
+    <div class="glass p-3 mb-3" id="progressCard">
         <div class="flex items-center justify-between mb-1">
                     <span class="text-sm font-bold text-slate-600 dark:text-slate-300">نسبة الإنجاز</span>
                     <span class="text-sm font-extrabold text-indigo-600 dark:text-indigo-400" id="progressPercent">0%</span>
