@@ -24,7 +24,12 @@ jobs:
         with:
           gradle-version: "8.5"
       - name: Build release APK
-        run: gradle -p android assembleRelease --no-daemon
+        env:
+          TAG: ${{ github.event.inputs.tag }}
+        run: |
+          V="${TAG#apk-v}"
+          case "$V" in ''|*[!0-9]*) V=1;; esac
+          gradle -p android assembleRelease --no-daemon -PvCode=$V -PvName=$V
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}

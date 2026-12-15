@@ -39,6 +39,9 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.File;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.util.HashMap;
@@ -301,6 +304,57 @@ public class MainActivity extends Activity {
         if (toast) Toast.makeText(this, "جاري تحميل آخر تحديث…", Toast.LENGTH_SHORT).show();
     }
 
+    private void downloadAndInstall(final String url) {
+        if (url == null || !url.startsWith("https://github.com/cheekaya9/litemini/releases/")) {
+            Toast.makeText(this, "رابط التحديث غير صالح", Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+            Toast.makeText(this, "فعّل «السماح بالتثبيت من هذا المصدر» ثم ارجع واضغط تثبيت مرة أخرى", Toast.LENGTH_LONG).show();
+            try {
+                startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+            } catch (Exception ignored) { }
+            return;
+        }
+        Toast.makeText(this, "جاري تنزيل التحديث…", Toast.LENGTH_LONG).show();
+        new Thread(new Runnable() {
+            public void run() {
+                try {
+                    File dir = new File(getCacheDir(), "updates");
+                    dir.mkdirs();
+                    final File f = new File(dir, "liteelsayed.apk");
+                    HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                    c.setConnectTimeout(15000);
+                    c.setReadTimeout(30000);
+                    c.setInstanceFollowRedirects(true);
+                    if (c.getResponseCode() != 200) throw new Exception("HTTP " + c.getResponseCode());
+                    InputStream in = c.getInputStream();
+                    FileOutputStream out = new FileOutputStream(f);
+                    byte[] buf = new byte[16384];
+                    int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    out.close();
+                    in.close();
+                    runOnUiThread(new Runnable() {
+                        public void run() {
+                            try {
+                                Uri apk = Uri.parse("content://" + getPackageName() + ".apkprovider/liteelsayed.apk");
+                                Intent i = new Intent(Intent.ACTION_VIEW);
+                                i.setDataAndType(apk, "application/vnd.android.package-archive");
+                                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                                startActivity(i);
+                            } catch (Exception e) {
+                                Toast.makeText(MainActivity.this, "تعذّر فتح التثبيت", Toast.LENGTH_LONG).show();
+                            }
+                        }
+                    });
+                } catch (Exception e) {
+                    runOnUiThread(new Runnable() { public void run() { Toast.makeText(MainActivity.this, "تعذّر تنزيل التحديث، حاول لاحقاً", Toast.LENGTH_LONG).show(); } });
+                }
+            }
+        }).start();
+    }
+
     private boolean isOnline() {
         try {
             ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
@@ -439,6 +493,16 @@ public class MainActivity extends Activity {
         "if(isDl(a)){e.preventDefault();send(a);}},true);})();";
 
     private class Bridge {
+        /** رقم إصدار التطبيق المثبّت (للمقارنة بآخر إصدار) */
+        @JavascriptInterface
+        public int getVersionCode() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { return 0; }
+        }
+        /** ينزّل APK جديد ثم يفتح نافذة التثبيت (فوق النسخة الحالية بنفس المفتاح) */
+        @JavascriptInterface
+        public void installApk(final String url) {
+            runOnUiThread(new Runnable() { public void run() { MainActivity.this.downloadAndInstall(url); } });
+        }
         /** يُستدعى من الصفحة (زر التحديث): يمسح الكاش ويعيد التحميل لآخر نسخة */
         @JavascriptInterface
         public void refreshApp() {
