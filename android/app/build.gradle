@@ -1,4 +1,6 @@
 plugins { id 'com.android.application' }
+def vCodeInt = (project.hasProperty('vCode') ? project.property('vCode') : '1').toString().toInteger()
+def vNameStr = (project.hasProperty('vName') ? project.property('vName') : '1.0').toString()
 android {
     namespace 'com.litemini.shipments'
     compileSdk 34
@@ -6,8 +8,8 @@ android {
         applicationId 'com.litemini.shipments'
         minSdk 21
         targetSdk 34
-        versionCode (project.findProperty('vCode') ?: '1').toString().toInteger()
-        versionName (project.findProperty('vName') ?: '1.0').toString()
+        versionCode vCodeInt
+        versionName vNameStr
     }
     // fixed key so every build can be installed over the previous one
     signingConfigs {
