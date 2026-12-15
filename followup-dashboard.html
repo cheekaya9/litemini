@@ -24,6 +24,9 @@
         .popup-opt-gold.active { border-color: #eab308; background: #fef9c3; color: #713f12; }
         body.dark .popup-opt-gold { border-color: rgba(234,179,8,0.3); background: rgba(234,179,8,0.1); color: #fde047; }
         body.dark .popup-opt-gold.active { border-color: #eab308; background: rgba(234,179,8,0.2); color: #fef9c3; }
+        .filter-scroll { max-height: 55vh; overflow-y: auto; padding: 2px 6px 2px 4px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #94a3b8 transparent; }
+        .filter-scroll::-webkit-scrollbar { width: 6px; }
+        .filter-scroll::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 6px; }
         [class*="popup-opt-"]:hover:not(.active) { filter: brightness(0.96); }
         body.dark [class*="popup-opt-"]:hover:not(.active) { filter: brightness(1.15); }
         .swal2-show,.swal2-hide{animation:none!important}.swal2-popup{transition:none!important}body.no-transitions, body.no-transitions * { transition: none !important; }
@@ -829,7 +832,7 @@
             if (d && isArchivedVal(s)) archivedDailies.add(d);
         });
         var totalCount = items.reduce(function(sum, v) { return sum + (counts[v] || 0); }, 0);
-        var optsHtml = '<div class="grid grid-cols-1 gap-1.5">';
+        var optsHtml = '<div class="grid grid-cols-1 gap-1.5 filter-scroll">';
         if (type !== 'daily') {
             optsHtml += '<div data-type="' + type + '" data-value="" onclick="selectFilterChip(this)" class="p-2.5 rounded-xl border-2 cursor-pointer text-center font-bold text-sm ' + chipColors[type] + (!current ? ' active' : '') + '">الكل (' + totalCount + ')</div>';
         }
