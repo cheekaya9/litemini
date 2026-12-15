@@ -80,7 +80,16 @@
       });
     }
   }
-  function start() { ensureBar(); check(); setInterval(check, 180000);
+  // زر ⟳ يدوي بجوار زر الوضع الليلي في الصفحات التي لا تحتوي زراً خاصاً بها
+  function addRefreshBtn() {
+    if (document.getElementById('appRefreshBtn')) return;
+    var th = document.getElementById('themeToggleBtn') || document.getElementById('themeIcon');
+    if (!th) return; th = th.closest('button') || th; if (/theme-fab/.test(th.className)) return;
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'appRefreshBtn'; b.title = 'تحديث التطبيق';
+    b.className = th.className; b.innerHTML = '<i class="fas fa-sync-alt"></i>';
+    b.onclick = applyWeb; th.parentNode.insertBefore(b, th.nextSibling);
+  }
+  function start() { ensureBar(); addRefreshBtn(); check(); setInterval(check, 180000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
     window.addEventListener('resize', function () { if (bar && bar.style.display !== 'none') spacer.style.height = bar.offsetHeight + 'px'; }); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

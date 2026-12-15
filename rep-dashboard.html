@@ -252,6 +252,7 @@
             <button onclick="toggleTheme()" class="icon-btn" title="الوضع الليلي">
                 <i id="themeIcon" class="fas fa-moon"></i>
             </button>
+            <button onclick="appRefresh()" id="appRefreshBtn" class="icon-btn" title="تحديث التطبيق"><i class="fas fa-sync-alt"></i></button>
             <button onclick="exitAdminView()" id="adminBackIconBtn" class="icon-btn" title="العودة للوحة المدير" style="display:none"><i class="fas fa-building-user"></i></button>
             <button onclick="openAdminShipmentAdd()" id="adminAddShipmentBtn" class="icon-btn" title="إضافة شحنة" style="display:none"><i class="fas fa-plus"></i></button>
             <div style="position:relative">
@@ -758,6 +759,10 @@ body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#
         document.getElementById('themeIcon').className = 'fas fa-sun';
     }
 
+    function appRefresh() {
+        try { if (window.AndroidBridge && window.AndroidBridge.refreshApp) { window.AndroidBridge.refreshApp(); return; } } catch (e) {}
+        location.reload();
+    }
     function toggleTheme() {
         document.body.classList.add('no-transitions');
         const isDark = document.body.classList.toggle('dark');
