@@ -183,6 +183,9 @@
         .filter-chip { padding: 9px 6px; border-radius: 12px; border: 1px solid rgba(148,163,184,0.15); font-size: 0.75rem; font-weight: 700; cursor: pointer; background: white; color: #475569; text-align: center; transition: background 0.2s, color 0.2s, transform 0.2s; }
         .dark .filter-chip { background: #1e293b; color: #94a3b8; border-color: rgba(148,163,184,0.1); }
         .filter-chip:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .filter-scroll { max-height: 55vh; overflow-y: auto; padding: 2px 6px 2px 4px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #94a3b8 transparent; }
+        .filter-scroll::-webkit-scrollbar { width: 6px; }
+        .filter-scroll::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 6px; }
         .filter-chip.active { background: #16a34a; color: white; border-color: #16a34a; }
         .dark .filter-chip.active { background: #22c55e; color: white; border-color: #22c55e; }
         /* === Popup option reusable colors (light mode: soft pastel, dark: unchanged) === */
@@ -1104,7 +1107,7 @@ body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#
             const reps = (filterData.rep && filterData.rep.length) ? filterData.rep : ((adminRepList && adminRepList.length) ? adminRepList : [repDisplayName].filter(Boolean));
             const counts = filterCounts.rep || {};
             const current = document.getElementById('filterRep').value;
-            const opts = ['<div class="grid grid-cols-1 gap-1.5">',
+            const opts = ['<div class="grid grid-cols-1 gap-1.5 filter-scroll">',
                 `<div data-value="" onclick="selectAdminRep(this)" class="p-2.5 rounded-xl border-2 cursor-pointer text-center font-bold text-sm popup-opt-herb${!current ? ' active' : ''}">الكل (${reps.length})</div>`,
                 ...(noRepCount > 0 ? [`<div data-value="${NO_REP_VALUE}" onclick="selectAdminRep(this)" class="p-2.5 rounded-xl border-2 cursor-pointer text-center font-bold text-sm popup-opt-herb${current === NO_REP_VALUE ? ' active' : ''}">🚫 بدون مندوب (${noRepCount})${current === NO_REP_VALUE ? ' ✓' : ''}</div>`] : []),
                 ...reps.map(v => {
@@ -1127,7 +1130,7 @@ body.dark .adm-f input,body.dark .adm-f select{background:#020617;border-color:#
         const activeColors = ['popup-opt-ivy active', 'popup-opt-sun active', 'popup-opt-air active'];
         const ci = ti[type];
         const archivedDailies = new Set(allShipments.filter(s => isArchivedShipment(s)).map(s => s['اليومية'] || '').filter(Boolean));
-        const optsHtml = ['<div class="grid grid-cols-1 gap-1.5">',
+        const optsHtml = ['<div class="grid grid-cols-1 gap-1.5 filter-scroll">',
             ...(type !== 'daily' ? [`<div data-type="${type}" data-value="" onclick="selectFilterChip(this)" class="p-2.5 rounded-xl border-2 cursor-pointer text-center font-bold text-sm ${!current ? activeColors[ci] : chipColors[ci]}">الكل (${items.length})</div>`] : []),
             ...items.map(v => `<div data-type="${type}" data-value="${v.replace(/"/g,'&quot;')}" onclick="selectFilterChip(this)" class="p-2.5 rounded-xl border-2 cursor-pointer text-center font-bold text-sm ${current === v ? activeColors[ci] : chipColors[ci]}">${v}${type === 'daily' && archivedDailies.has(v) ? ' 📦' : ''} (${counts[v] || 0})</div>`),
         '</div>'].join('');
